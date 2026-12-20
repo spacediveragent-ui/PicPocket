@@ -385,10 +385,10 @@ object VerticalCatalog {
             "Backdrop Cleanliness"
         ),
         exportPresets = listOf(
-            ExportCropPreset("marketplace", "Amazon 1:1", "1:1", 1f, 1f),
-            ExportCropPreset("pdp", "Product 4:5", "4:5", 4f, 5f),
+            ExportCropPreset("marketplace", "Amazon", "1:1", 1f, 1f),
+            ExportCropPreset("pdp", "Product", "4:5", 4f, 5f),
             ExportCropPreset("banner", "Store Hero", "16:9", 16f, 9f),
-            ExportCropPreset("story", "Promo 9:16", "9:16", 9f, 16f)
+            ExportCropPreset("story", "Promo", "9:16", 9f, 16f)
         ),
         colorTune = VerticalColorTune(
             warmthOffset = 0.0f,
@@ -481,10 +481,10 @@ object VerticalCatalog {
             "Background Focus"
         ),
         exportPresets = listOf(
-            ExportCropPreset("store_grid", "Store 3:4", "3:4", 3f, 4f),
+            ExportCropPreset("store_grid", "Store Grid", "3:4", 3f, 4f),
             ExportCropPreset("lookbook", "Lookbook", "4:5", 4f, 5f),
             ExportCropPreset("square", "Catalog", "1:1", 1f, 1f),
-            ExportCropPreset("story", "Drop 9:16", "9:16", 9f, 16f)
+            ExportCropPreset("story", "Drop", "9:16", 9f, 16f)
         ),
         colorTune = VerticalColorTune(
             warmthOffset = 0.01f,
@@ -547,6 +547,68 @@ object VerticalCatalog {
         aiSystemRole = ""
     )
 
+    val missionPacks: List<ShotMissionPack> = listOf(
+        ShotMissionPack(
+            id = "mission_food",
+            verticalId = ID_FOOD,
+            title = "Menu Launch Pack",
+            subtitle = "Hero dish, overhead spread & texture close-up",
+            steps = listOf(
+                ShotMissionStep("tall_hero", "Stacked Hero", "Drop low to show height & garnish"),
+                ShotMissionStep("flatlay", "Flatlay Spread", "Hold overhead parallel to the table"),
+                ShotMissionStep("textured", "Detail Bite", "Use side light for crust & gloss")
+            )
+        ),
+        ShotMissionPack(
+            id = "mission_portrait",
+            verticalId = ID_PORTRAIT,
+            title = "Creator Profile Pack",
+            subtitle = "Headshot, editorial mood & full-body stance",
+            steps = listOf(
+                ShotMissionStep("headshot", "Clean Headshot", "Eye-level at 2.5× facing soft light"),
+                ShotMissionStep("editorial", "Editorial Angle", "45° to window for gentle depth"),
+                ShotMissionStep("full_body", "Full-Body", "Lower to waist height for tall lines")
+            )
+        ),
+        ShotMissionPack(
+            id = "mission_real_estate",
+            verticalId = ID_REAL_ESTATE,
+            title = "Airbnb Room Pack",
+            subtitle = "Wide hero, kitchen/bath & signature vignette",
+            steps = listOf(
+                ShotMissionStep("wide_hero", "Room Hero", "Lock 0° plumb from the doorway"),
+                ShotMissionStep("kitchen_bath", "Kitchen / Bath", "Clear counters & shoot straight"),
+                ShotMissionStep("vignette", "Lifestyle Corner", "Frame one chair, lamp, or detail")
+            )
+        ),
+        ShotMissionPack(
+            id = "mission_product",
+            verticalId = ID_PRODUCT,
+            title = "Marketplace Pack",
+            subtitle = "3/4 hero, straight packaging & macro detail",
+            steps = listOf(
+                ShotMissionStep("hero_34", "3/4 Hero Shot", "Turn product 30° for front + depth"),
+                ShotMissionStep("packaging", "Box Straight-On", "0° dead-center for parallel edges"),
+                ShotMissionStep("macro", "Macro Detail", "Brace elbows for crisp texture")
+            )
+        ),
+        ShotMissionPack(
+            id = "mission_apparel",
+            verticalId = ID_APPAREL,
+            title = "Lookbook Drop Pack",
+            subtitle = "Full silhouette, hanger drape & fabric weave",
+            steps = listOf(
+                ShotMissionStep("lookbook", "Full Lookbook", "Hold at hip level, strictly plumb"),
+                ShotMissionStep("hanger", "Hanger Shot", "Neutral wall with diagonal window light"),
+                ShotMissionStep("fabric", "Fabric Weave", "Raking side light on knit/stitching")
+            )
+        )
+    )
+
+    fun missionFor(verticalId: String): ShotMissionPack? =
+        missionPacks.firstOrNull { it.verticalId == verticalId }
+
     fun findActive(id: String): VerticalBlueprint =
         activeVerticals.firstOrNull { it.id == id } ?: foodBlueprint
 }
+

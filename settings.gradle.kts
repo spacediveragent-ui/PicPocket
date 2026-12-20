@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Optiq"
+rootProject.name = "PicPocket"
 
 include(":app")

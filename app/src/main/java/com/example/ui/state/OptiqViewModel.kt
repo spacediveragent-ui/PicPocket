@@ -16,8 +16,11 @@ import com.example.domain.AiAuditResult
 import com.example.domain.AiCoachingResult
 import com.example.domain.DirectorEngine
 import com.example.domain.ExportCropPreset
+import com.example.domain.ListingKitResult
 import com.example.domain.LiveTelemetry
 import com.example.domain.ReadinessStatus
+import com.example.domain.SelfieTimerOption
+import com.example.domain.ShotMissionPack
 import com.example.domain.SubArchetypeRule
 import com.example.domain.VerticalBlueprint
 import com.example.domain.VerticalCatalog
@@ -37,6 +40,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val TAG = "OptiqViewModel"
+
+sealed interface ListingKitUiState {
+    data object Idle : ListingKitUiState
+    data object Loading : ListingKitUiState
+    data class Ready(val kit: ListingKitResult) : ListingKitUiState
+    data class Error(val message: String) : ListingKitUiState
+}
 
 sealed interface AuditUiState {
     data object Hidden : AuditUiState
@@ -61,7 +71,9 @@ sealed interface AuditUiState {
         val zoomUsed: Float,
         val evUsed: Float,
         val pitchDeg: Float,
-        val rollDeg: Float
+        val rollDeg: Float,
+        val scoreDeltaVsBest: Int? = null,
+        val isNewSessionBest: Boolean = false
     ) : AuditUiState
 
     data class Error(
@@ -98,9 +110,20 @@ data class DirectorUiState(
     val scanError: String? = null,
     val pendingHardwareCommand: PendingHardwareCommand? = null,
     val autoCaptureCountdown: Int? = null,
+    val timerCountdown: Int? = null,
     val isCapturingBurst: Boolean = false,
-    val statusBanner: String? = null
-)
+    val statusBanner: String? = null,
+    val activeMission: ShotMissionPack? = null,
+    val missionStepIndex: Int = 0,
+    val missionCompleted: Boolean = false,
+    val ghostOverlayBitmap: Bitmap? = null,
+    val ghostOverlayAlpha: Float = 0.35f,
+    val sessionBestByVertical: Map<String, Int> = emptyMap(),
+    val lastScoreDelta: Int? = null
+) {
+    val sessionBestScore: Int?
+        get() = sessionBestByVertical[activeVertical.id]
+}
 
 class OptiqViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -129,6 +152,9 @@ class OptiqViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _auditState = MutableStateFlow<AuditUiState>(AuditUiState.Hidden)
     val auditState: StateFlow<AuditUiState> = _auditState.asStateFlow()
+
+    private val _listingKitState = MutableStateFlow<ListingKitUiState>(ListingKitUiState.Idle)
+    val listingKitState: StateFlow<ListingKitUiState> = _listingKitState.asStateFlow()
 
     private val _galleryFilter = MutableStateFlow<String?>(null)
     val galleryFilter: StateFlow<String?> = _galleryFilter.asStateFlow()
@@ -174,12 +200,17 @@ class OptiqViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 null
             }
+            val changedVertical = state.activeVertical.id != vertical.id
             state.copy(
                 activeVertical = vertical,
                 selectedArchetype = defaultArch,
                 aiCoaching = null,
                 scanError = null,
                 pendingHardwareCommand = cmd,
+                activeMission = if (changedVertical) null else state.activeMission,
+                missionStepIndex = if (changedVertical) 0 else state.missionStepIndex,
+                missionCompleted = if (changedVertical) false else state.missionCompleted,
+                lastScoreDelta = if (changedVertical) null else state.lastScoreDelta,
                 readiness = DirectorEngine.evaluateReadiness(
                     vertical,
                     state.telemetry,
@@ -188,6 +219,140 @@ class OptiqViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
         }
+    }
+
+    fun startMission(vertical: VerticalBlueprint = _directorState.value.activeVertical) {
+        val pack = VerticalCatalog.missionFor(vertical.id) ?: return
+        val firstStep = pack.steps.firstOrNull()
+        val firstArch = firstStep?.let { step ->
+            vertical.subArchetypes.firstOrNull { it.id == step.archetypeId }
+        } ?: vertical.subArchetypes.firstOrNull()
+
+        _directorState.update { state ->
+            val cmd = if (preferences.value.autoPilotEnabled && firstArch != null) {
+                PendingHardwareCommand(
+                    targetZoom = firstArch.recommendedZoom
+                        .coerceIn(state.telemetry.minHardwareZoom, state.telemetry.maxHardwareZoom),
+                    targetEvOffset = firstArch.evBias
+                )
+            } else {
+                null
+            }
+            state.copy(
+                activeVertical = vertical,
+                selectedArchetype = firstArch,
+                activeMission = pack,
+                missionStepIndex = 0,
+                missionCompleted = false,
+                aiCoaching = null,
+                scanError = null,
+                pendingHardwareCommand = cmd,
+                readiness = DirectorEngine.evaluateReadiness(
+                    vertical,
+                    state.telemetry,
+                    firstArch,
+                    null
+                )
+            )
+        }
+        postMessage("Shot Pack started: ${pack.title} (1/${pack.steps.size})")
+    }
+
+    fun stopMission() {
+        _directorState.update {
+            it.copy(
+                activeMission = null,
+                missionStepIndex = 0,
+                missionCompleted = false
+            )
+        }
+    }
+
+    fun advanceMissionAfterCapture() {
+        val state = _directorState.value
+        val pack = state.activeMission ?: return
+        if (state.missionCompleted) return
+
+        val nextIdx = state.missionStepIndex + 1
+        if (nextIdx >= pack.steps.size) {
+            _directorState.update { it.copy(missionCompleted = true) }
+            postMessage("${pack.title} complete! All ${pack.steps.size} frames nailed.")
+            return
+        }
+
+        val nextStep = pack.steps[nextIdx]
+        val nextArch = state.activeVertical.subArchetypes.firstOrNull { it.id == nextStep.archetypeId }
+            ?: state.selectedArchetype
+        val cmd = if (preferences.value.autoPilotEnabled && nextArch != null) {
+            PendingHardwareCommand(
+                targetZoom = nextArch.recommendedZoom
+                    .coerceIn(state.telemetry.minHardwareZoom, state.telemetry.maxHardwareZoom),
+                targetEvOffset = nextArch.evBias
+            )
+        } else {
+            null
+        }
+        _directorState.update {
+            it.copy(
+                missionStepIndex = nextIdx,
+                selectedArchetype = nextArch,
+                aiCoaching = null,
+                pendingHardwareCommand = cmd,
+                readiness = DirectorEngine.evaluateReadiness(
+                    it.activeVertical,
+                    it.telemetry,
+                    nextArch,
+                    null
+                )
+            )
+        }
+        postMessage("Next up (${nextIdx + 1}/${pack.steps.size}): ${nextStep.title}")
+    }
+
+    fun setGhostOverlayFromPath(path: String) {
+        viewModelScope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                ImagePipeline.decodeSampledBitmapFromPath(path, maxDimension = 1280)
+            }
+            if (bitmap == null) {
+                postMessage("Couldn't load reference photo for ghost match.")
+                return@launch
+            }
+            _directorState.update {
+                it.copy(
+                    ghostOverlayBitmap = bitmap,
+                    ghostOverlayAlpha = it.ghostOverlayAlpha.coerceIn(0.15f, 0.7f)
+                )
+            }
+            postMessage("Brand Match ghost ready — line up your next shot.")
+        }
+    }
+
+    fun setGhostOverlayFromUri(uri: Uri) {
+        viewModelScope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                ImagePipeline.decodeSampledBitmapFromUri(getApplication(), uri, maxDimension = 1280)
+            }
+            if (bitmap == null) {
+                postMessage("Couldn't open that image for ghost match.")
+                return@launch
+            }
+            _directorState.update {
+                it.copy(
+                    ghostOverlayBitmap = bitmap,
+                    ghostOverlayAlpha = it.ghostOverlayAlpha.coerceIn(0.15f, 0.7f)
+                )
+            }
+            postMessage("Brand Match ghost ready — align edges & light.")
+        }
+    }
+
+    fun setGhostOverlayAlpha(alpha: Float) {
+        _directorState.update { it.copy(ghostOverlayAlpha = alpha.coerceIn(0.12f, 0.75f)) }
+    }
+
+    fun clearGhostOverlay() {
+        _directorState.update { it.copy(ghostOverlayBitmap = null) }
     }
 
     fun selectArchetype(archetype: SubArchetypeRule) {
@@ -309,11 +474,21 @@ class OptiqViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setBurstCapturing(active: Boolean) {
-        _directorState.update { it.copy(isCapturingBurst = active, autoCaptureCountdown = null) }
+        _directorState.update {
+            it.copy(
+                isCapturingBurst = active,
+                autoCaptureCountdown = null,
+                timerCountdown = null
+            )
+        }
     }
 
     fun setAutoCaptureCountdown(seconds: Int?) {
         _directorState.update { it.copy(autoCaptureCountdown = seconds) }
+    }
+
+    fun setTimerCountdown(seconds: Int?) {
+        _directorState.update { it.copy(timerCountdown = seconds) }
     }
 
     fun analyzeLiveFrame(bitmap: Bitmap) {
@@ -396,6 +571,7 @@ class OptiqViewModel(application: Application) : AndroidViewModel(application) {
             val savedFile = withContext(Dispatchers.IO) {
                 ImagePipeline.savePrivateCapture(getApplication(), bitmap, vertical.id)
             }
+            _listingKitState.value = ListingKitUiState.Idle
             _auditState.value = AuditUiState.Loading(
                 vertical = vertical,
                 previewBitmap = bitmap,
@@ -474,6 +650,24 @@ class OptiqViewModel(application: Application) : AndroidViewModel(application) {
             val polished = withContext(Dispatchers.Default) {
                 ImagePipeline.applyVerticalPolish(bitmap, vertical.colorTune)
             }
+            val prevBest = _directorState.value.sessionBestByVertical[vertical.id]
+            val delta = prevBest?.let { audit.overallScore - it }
+            val isNewBest = prevBest == null || audit.overallScore > prevBest
+            _directorState.update { state ->
+                val updatedMap = state.sessionBestByVertical.toMutableMap()
+                if (prevBest == null || audit.overallScore > prevBest) {
+                    updatedMap[vertical.id] = audit.overallScore
+                }
+                state.copy(
+                    sessionBestByVertical = updatedMap,
+                    lastScoreDelta = delta
+                )
+            }
+            if (!isImported) {
+                advanceMissionAfterCapture()
+            }
+
+            _listingKitState.value = ListingKitUiState.Idle
             _auditState.value = AuditUiState.Ready(
                 recordId = null,
                 vertical = vertical,
@@ -488,7 +682,9 @@ class OptiqViewModel(application: Application) : AndroidViewModel(application) {
                 zoomUsed = zoomUsed,
                 evUsed = evUsed,
                 pitchDeg = pitchDeg,
-                rollDeg = rollDeg
+                rollDeg = rollDeg,
+                scoreDeltaVsBest = delta,
+                isNewSessionBest = isNewBest
             )
         } catch (e: TimeoutCancellationException) {
             Log.e(TAG, "Shot audit timed out", e)
@@ -576,7 +772,7 @@ class OptiqViewModel(application: Application) : AndroidViewModel(application) {
                 uri != null
             }
             if (success) {
-                postMessage("Saved ${current.selectedPreset.label} (${current.selectedPreset.ratioLabel}) to Pictures/Optiq")
+                postMessage("Saved ${current.selectedPreset.label} (${current.selectedPreset.ratioLabel}) to Pictures/PicPocket")
             } else {
                 postMessage("Export failed. Please try again.")
             }
@@ -617,6 +813,7 @@ class OptiqViewModel(application: Application) : AndroidViewModel(application) {
             val polished = withContext(Dispatchers.Default) {
                 ImagePipeline.applyVerticalPolish(bitmap, vertical.colorTune)
             }
+            _listingKitState.value = ListingKitUiState.Idle
             _auditState.value = AuditUiState.Ready(
                 recordId = record.id,
                 vertical = vertical,
@@ -643,6 +840,49 @@ class OptiqViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun generateListingKit() {
+        val current = _auditState.value as? AuditUiState.Ready ?: return
+        if (_listingKitState.value is ListingKitUiState.Loading) return
+
+        _listingKitState.value = ListingKitUiState.Loading
+        viewModelScope.launch {
+            try {
+                val bitmap = if (current.polishEnabled) current.polishedBitmap else current.originalBitmap
+                val kit = aiRepo.generateListingKit(
+                    blueprint = current.vertical,
+                    bitmap = bitmap,
+                    detectedArchetype = current.audit.detectedArchetype
+                )
+                _listingKitState.value = ListingKitUiState.Ready(kit)
+            } catch (e: TimeoutCancellationException) {
+                Log.e(TAG, "Listing kit generation timed out", e)
+                _listingKitState.value = ListingKitUiState.Error("Copy kit timed out. Tap to retry.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Listing kit generation failed", e)
+                _listingKitState.value = ListingKitUiState.Error(
+                    e.localizedMessage ?: "Couldn't generate listing copy."
+                )
+            }
+        }
+    }
+
+    fun useBitmapAsGhostFromAudit() {
+        val current = _auditState.value as? AuditUiState.Ready ?: return
+        val base = if (current.polishEnabled) current.polishedBitmap else current.originalBitmap
+        _directorState.update {
+            it.copy(
+                activeVertical = current.vertical,
+                ghostOverlayBitmap = base,
+                ghostOverlayAlpha = 0.35f
+            )
+        }
+        _auditState.value = AuditUiState.Hidden
+        _listingKitState.value = ListingKitUiState.Idle
+        postMessage("Brand Match ghost set — line up your next shot.")
+    }
+
     fun deleteSavedRecord(record: ShotRecordEntity) {
         viewModelScope.launch(Dispatchers.IO) {
             dao.delete(record)
@@ -653,6 +893,7 @@ class OptiqViewModel(application: Application) : AndroidViewModel(application) {
 
     fun dismissAudit() {
         _auditState.value = AuditUiState.Hidden
+        _listingKitState.value = ListingKitUiState.Idle
     }
 
     fun setGalleryFilter(verticalId: String?) {
@@ -677,6 +918,22 @@ class OptiqViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleGridOverlay() {
         viewModelScope.launch { prefsRepo.setGridOverlay(!preferences.value.gridOverlayEnabled) }
+    }
+
+    fun cycleTimerSeconds() {
+        val next = SelfieTimerOption.next(preferences.value.timerSeconds)
+        viewModelScope.launch { prefsRepo.setTimerSeconds(next.seconds) }
+        postMessage(if (next.seconds == 0) "Selfie timer Off" else "Selfie timer set to ${next.label}")
+    }
+
+    fun setTimerSeconds(seconds: Int) {
+        viewModelScope.launch { prefsRepo.setTimerSeconds(seconds) }
+    }
+
+    fun toggleLevelChimes() {
+        val next = !preferences.value.levelChimesEnabled
+        viewModelScope.launch { prefsRepo.setLevelChimes(next) }
+        postMessage(if (next) "Level chimes On" else "Level chimes Off")
     }
 
     fun toggleRoadmapVote(verticalId: String) {

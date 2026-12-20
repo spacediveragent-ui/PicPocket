@@ -158,3 +158,44 @@ data class AiAuditResult(
     val retakeTip: String,
     val strengths: List<String>
 )
+
+data class ListingKitResult(
+    val headline: String,
+    val description: String,
+    val highlights: List<String>,
+    val socialCaption: String,
+    val hashtags: List<String>
+)
+
+data class ShotMissionStep(
+    val archetypeId: String,
+    val title: String,
+    val hint: String
+)
+
+data class ShotMissionPack(
+    val id: String,
+    val verticalId: String,
+    val title: String,
+    val subtitle: String,
+    val steps: List<ShotMissionStep>
+)
+
+enum class SelfieTimerOption(val label: String, val seconds: Int) {
+    OFF("Off", 0),
+    T3("3s", 3),
+    T5("5s", 5),
+    T10("10s", 10);
+
+    companion object {
+        fun fromSeconds(seconds: Int): SelfieTimerOption =
+            entries.firstOrNull { it.seconds == seconds } ?: OFF
+
+        fun next(seconds: Int): SelfieTimerOption {
+            val all = entries
+            val idx = all.indexOfFirst { it.seconds == seconds }
+            return if (idx == -1) T3 else all[(idx + 1) % all.size]
+        }
+    }
+}
+

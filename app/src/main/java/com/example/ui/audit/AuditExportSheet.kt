@@ -1,16 +1,22 @@
 package com.example.ui.audit
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,12 +31,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.BookmarkAdded
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.TipsAndUpdates
@@ -49,29 +59,36 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.domain.ExportCropPreset
+import com.example.domain.ListingKitResult
 import com.example.ui.state.AuditUiState
-import com.example.ui.theme.AmberLock
-import com.example.ui.theme.CoralAlert
+import com.example.ui.state.ListingKitUiState
+import com.example.ui.theme.CyanPrism
+import com.example.ui.theme.CyanPrismDim
+import com.example.ui.theme.ElectricLime
 import com.example.ui.theme.ElevatedControl
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldReady
 import com.example.ui.theme.GraphiteCard
+import com.example.ui.theme.HotCoral
 import com.example.ui.theme.Obsidian
 import com.example.ui.theme.SubtleHairline
 
 @Composable
 fun AuditExportOverlay(
     state: AuditUiState,
+    listingKitState: ListingKitUiState,
     onDismiss: () -> Unit,
     onRetry: () -> Unit,
     onSelectPreset: (ExportCropPreset) -> Unit,
@@ -79,6 +96,8 @@ fun AuditExportOverlay(
     onSaveToLog: () -> Unit,
     onExportGallery: () -> Unit,
     onShare: () -> Unit,
+    onUseAsGhost: () -> Unit,
+    onGenerateListingKit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (state is AuditUiState.Hidden) return
@@ -131,26 +150,29 @@ fun AuditExportOverlay(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
-                        Box(
+                        Surface(
+                            shape = RoundedCornerShape(22.dp),
+                            color = GraphiteCard,
+                            border = BorderStroke(1.dp, SubtleHairline),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(4f / 3f)
-                                .clip(RoundedCornerShape(20.dp))
-                                .border(1.dp, SubtleHairline, RoundedCornerShape(20.dp))
                         ) {
-                            Image(
-                                bitmap = state.previewBitmap.asImageBitmap(),
-                                contentDescription = "Photo being analyzed",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Obsidian.copy(alpha = 0.55f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(color = AmberLock, strokeWidth = 3.dp)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Image(
+                                    bitmap = state.previewBitmap.asImageBitmap(),
+                                    contentDescription = "Photo being analyzed",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(Obsidian.copy(alpha = 0.58f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(color = ElectricLime, strokeWidth = 3.dp)
+                                }
                             }
                         }
                         Text(
@@ -189,13 +211,13 @@ fun AuditExportOverlay(
                         Text(
                             text = state.message,
                             style = MaterialTheme.typography.bodyLarge,
-                            color = CoralAlert,
+                            color = HotCoral,
                             textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(18.dp))
                         Button(
                             onClick = onRetry,
-                            colors = ButtonDefaults.buttonColors(containerColor = AmberLock, contentColor = Obsidian),
+                            colors = ButtonDefaults.buttonColors(containerColor = ElectricLime, contentColor = Obsidian),
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -216,62 +238,61 @@ fun AuditExportOverlay(
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
                             .padding(start = 16.dp, end = 16.dp, bottom = 36.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         // Live aspect-ratio cropped preview
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(GraphiteCard)
-                                .border(1.dp, SubtleHairline, RoundedCornerShape(20.dp)),
-                            contentAlignment = Alignment.Center
+                        Surface(
+                            shape = RoundedCornerShape(22.dp),
+                            color = GraphiteCard,
+                            border = BorderStroke(1.dp, SubtleHairline),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            val clampedRatio = (state.selectedPreset.aspectWidth / state.selectedPreset.aspectHeight)
-                                .coerceIn(0.65f, 1.85f)
-                            Image(
-                                bitmap = activeBitmap.asImageBitmap(),
-                                contentDescription = "Audited photograph preview",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(clampedRatio)
-                            )
-                            Surface(
-                                onClick = onTogglePolish,
-                                shape = RoundedCornerShape(50),
-                                color = Obsidian.copy(alpha = 0.78f),
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(10.dp)
-                                    .border(
+                            Box(contentAlignment = Alignment.Center) {
+                                val clampedRatio = (state.selectedPreset.aspectWidth / state.selectedPreset.aspectHeight)
+                                    .coerceIn(0.65f, 1.85f)
+                                Image(
+                                    bitmap = activeBitmap.asImageBitmap(),
+                                    contentDescription = "Audited photograph preview",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(clampedRatio)
+                                )
+                                Surface(
+                                    onClick = onTogglePolish,
+                                    shape = RoundedCornerShape(50),
+                                    color = Obsidian.copy(alpha = 0.86f),
+                                    border = BorderStroke(
                                         1.dp,
-                                        if (state.polishEnabled) AmberLock else Color.White.copy(alpha = 0.2f),
-                                        RoundedCornerShape(50)
-                                    )
-                                    .testTag("audit_polish_toggle")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        if (state.polishEnabled) ElectricLime else Color.White.copy(alpha = 0.25f)
+                                    ),
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .padding(10.dp)
+                                        .testTag("audit_polish_toggle")
                                 ) {
-                                    Icon(
-                                        Icons.Rounded.AutoFixHigh,
-                                        contentDescription = null,
-                                        tint = if (state.polishEnabled) AmberLock else Color.White,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = if (state.polishEnabled) "Pro Tune ON" else "Original",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.AutoFixHigh,
+                                            contentDescription = null,
+                                            tint = if (state.polishEnabled) ElectricLime else Color.White,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            text = if (state.polishEnabled) "Pro Tune ON" else "Original",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White
+                                        )
+                                    }
                                 }
                             }
                         }
 
-                        // Export crop preset pills
+                        // Export crop preset pills (flush BorderStroke)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -283,14 +304,9 @@ fun AuditExportOverlay(
                                 Surface(
                                     onClick = { onSelectPreset(preset) },
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (selected) AmberLock else GraphiteCard,
-                                    modifier = Modifier
-                                        .border(
-                                            1.dp,
-                                            if (selected) AmberLock else SubtleHairline,
-                                            RoundedCornerShape(12.dp)
-                                        )
-                                        .testTag("crop_preset_${preset.id}")
+                                    color = if (selected) ElectricLime else GraphiteCard,
+                                    border = BorderStroke(1.dp, if (selected) ElectricLime else SubtleHairline),
+                                    modifier = Modifier.testTag("crop_preset_${preset.id}")
                                 ) {
                                     Text(
                                         text = "${preset.label} · ${preset.ratioLabel}",
@@ -303,17 +319,17 @@ fun AuditExportOverlay(
                             }
                         }
 
-                        // Action row: Save Log, Export Crop, Share
+                        // Primary Action Row
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Button(
                                 onClick = onExportGallery,
-                                colors = ButtonDefaults.buttonColors(containerColor = AmberLock, contentColor = Obsidian),
+                                colors = ButtonDefaults.buttonColors(containerColor = ElectricLime, contentColor = Obsidian),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
-                                    .weight(1.2f)
+                                    .weight(1.25f)
                                     .height(48.dp)
                                     .testTag("audit_export_button")
                             ) {
@@ -324,10 +340,11 @@ fun AuditExportOverlay(
                             OutlinedButton(
                                 onClick = onSaveToLog,
                                 enabled = !state.isSaved,
+                                border = BorderStroke(1.dp, SubtleHairline),
                                 shape = RoundedCornerShape(14.dp),
                                 contentPadding = PaddingValues(horizontal = 12.dp),
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .weight(0.95f)
                                     .height(48.dp)
                                     .testTag("audit_save_button")
                             ) {
@@ -341,6 +358,7 @@ fun AuditExportOverlay(
                             }
                             OutlinedButton(
                                 onClick = onShare,
+                                border = BorderStroke(1.dp, SubtleHairline),
                                 shape = RoundedCornerShape(14.dp),
                                 contentPadding = PaddingValues(horizontal = 12.dp),
                                 modifier = Modifier
@@ -351,21 +369,47 @@ fun AuditExportOverlay(
                             }
                         }
 
-                        // Pro Score Card
+                        // Brand Match Ghost shortcut
+                        Surface(
+                            onClick = onUseAsGhost,
+                            shape = RoundedCornerShape(14.dp),
+                            color = CyanPrismDim,
+                            border = BorderStroke(1.dp, CyanPrism.copy(alpha = 0.55f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("audit_use_ghost_button")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(Icons.Rounded.Layers, contentDescription = null, tint = CyanPrism, modifier = Modifier.size(19.dp))
+                                Text(
+                                    text = "Use as Brand Match Ghost in Camera",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = CyanPrism,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+
+                        // Pro Score Card with Beat-Your-Best delta badge
                         ScoreSummaryCard(
                             score = state.audit.overallScore,
                             verdict = state.audit.verdict,
                             archetype = state.audit.detectedArchetype,
-                            isImported = state.isImported
+                            isImported = state.isImported,
+                            scoreDeltaVsBest = state.scoreDeltaVsBest,
+                            isNewSessionBest = state.isNewSessionBest
                         )
 
                         // One high-impact Retake Tip
                         Surface(
                             shape = RoundedCornerShape(18.dp),
-                            color = AmberLock.copy(alpha = 0.12f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, AmberLock.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                            color = HotCoral.copy(alpha = 0.12f),
+                            border = BorderStroke(1.dp, HotCoral.copy(alpha = 0.5f)),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 modifier = Modifier.padding(14.dp),
@@ -375,14 +419,14 @@ fun AuditExportOverlay(
                                 Icon(
                                     Icons.Rounded.TipsAndUpdates,
                                     contentDescription = null,
-                                    tint = AmberLock,
+                                    tint = HotCoral,
                                     modifier = Modifier.size(22.dp)
                                 )
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
                                         text = "Top Retake Move",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = AmberLock
+                                        color = HotCoral
                                     )
                                     Text(
                                         text = state.audit.retakeTip,
@@ -393,13 +437,18 @@ fun AuditExportOverlay(
                             }
                         }
 
+                        // Auto-Generated Business Listing & Caption Kit (Real Firebase AI Logic)
+                        ListingKitCard(
+                            listingKitState = listingKitState,
+                            onGenerate = onGenerateListingKit
+                        )
+
                         // 5 Criterion Breakdown
                         Surface(
                             shape = RoundedCornerShape(20.dp),
                             color = GraphiteCard,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, SubtleHairline, RoundedCornerShape(20.dp))
+                            border = BorderStroke(1.dp, SubtleHairline),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
@@ -413,8 +462,8 @@ fun AuditExportOverlay(
                                 state.audit.criteria.forEach { criterion ->
                                     val barColor = when {
                                         criterion.score >= 82 -> EmeraldReady
-                                        criterion.score >= 65 -> AmberLock
-                                        else -> CoralAlert
+                                        criterion.score >= 65 -> ElectricLime
+                                        else -> HotCoral
                                     }
                                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Row(
@@ -429,9 +478,11 @@ fun AuditExportOverlay(
                                             color = barColor,
                                             trackColor = ElevatedControl,
                                             strokeCap = StrokeCap.Round,
+                                            gapSize = 0.dp,
+                                            drawStopIndicator = {},
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(6.dp)
+                                                .height(7.dp)
                                                 .clip(RoundedCornerShape(50))
                                         )
                                         if (criterion.note.isNotBlank()) {
@@ -451,6 +502,7 @@ fun AuditExportOverlay(
                             Surface(
                                 shape = RoundedCornerShape(18.dp),
                                 color = EmeraldContainer,
+                                border = BorderStroke(1.dp, EmeraldReady.copy(alpha = 0.35f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
@@ -493,12 +545,14 @@ private fun ScoreSummaryCard(
     score: Int,
     verdict: String,
     archetype: String,
-    isImported: Boolean
+    isImported: Boolean,
+    scoreDeltaVsBest: Int?,
+    isNewSessionBest: Boolean
 ) {
     val ringColor = when {
         score >= 82 -> EmeraldReady
-        score >= 65 -> AmberLock
-        else -> CoralAlert
+        score >= 65 -> ElectricLime
+        else -> HotCoral
     }
     val animatedSweep by animateFloatAsState(
         targetValue = (score / 100f) * 360f,
@@ -507,11 +561,10 @@ private fun ScoreSummaryCard(
     )
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         color = GraphiteCard,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, SubtleHairline, RoundedCornerShape(20.dp))
+        border = BorderStroke(1.dp, SubtleHairline),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
@@ -521,7 +574,7 @@ private fun ScoreSummaryCard(
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Box(
-                modifier = Modifier.size(76.dp),
+                modifier = Modifier.size(78.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
@@ -548,21 +601,253 @@ private fun ScoreSummaryCard(
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = verdict,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Color.White
-                )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = verdict,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Color.White,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (isNewSessionBest && scoreDeltaVsBest != null && scoreDeltaVsBest > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = ElectricLime
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = Obsidian, modifier = Modifier.size(11.dp))
+                                Text("NEW BEST", style = MaterialTheme.typography.labelSmall, color = Obsidian, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    } else if (scoreDeltaVsBest != null) {
+                        val deltaColor = if (scoreDeltaVsBest >= 0) EmeraldReady else HotCoral
+                        val deltaLabel = if (scoreDeltaVsBest >= 0) "+$scoreDeltaVsBest vs Best" else "$scoreDeltaVsBest vs Best"
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = deltaColor.copy(alpha = 0.16f)
+                        ) {
+                            Text(
+                                text = deltaLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = deltaColor,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
                 Text(
                     text = "Detected: $archetype",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = AmberLock
+                    color = ElectricLime
                 )
                 Text(
-                    text = if (isImported) "Imported photo audit" else "Captured with Optiq Director",
+                    text = if (isImported) "Imported photo audit" else "Captured with PicPocket Director",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ListingKitCard(
+    listingKitState: ListingKitUiState,
+    onGenerate: () -> Unit
+) {
+    val context = LocalContext.current
+    val copyText: (String, String) -> Unit = { label, text ->
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+        Toast.makeText(context, "$label copied", Toast.LENGTH_SHORT).show()
+    }
+
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = GraphiteCard,
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(listOf(CyanPrism.copy(alpha = 0.65f), ElectricLime.copy(alpha = 0.65f)))
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = CyanPrism, modifier = Modifier.size(20.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Listing & Caption Kit",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White
+                    )
+                    Text(
+                        text = "AI-written headline, bullets, social caption & tags",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            when (listingKitState) {
+                ListingKitUiState.Idle -> {
+                    Button(
+                        onClick = onGenerate,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = CyanPrism, contentColor = Obsidian),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("generate_listing_kit_button")
+                    ) {
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Generate Ready-to-Post Copy", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+
+                ListingKitUiState.Loading -> {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CircularProgressIndicator(color = CyanPrism, strokeWidth = 2.5.dp, modifier = Modifier.size(22.dp))
+                        Text("Writing listing headline, bullets & social caption…", style = MaterialTheme.typography.bodySmall, color = Color.White)
+                    }
+                }
+
+                is ListingKitUiState.Error -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(listingKitState.message, style = MaterialTheme.typography.bodySmall, color = HotCoral)
+                        OutlinedButton(
+                            onClick = onGenerate,
+                            border = BorderStroke(1.dp, HotCoral),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.height(48.dp)
+                        ) {
+                            Text("Retry Copy Kit", color = HotCoral)
+                        }
+                    }
+                }
+
+                is ListingKitUiState.Ready -> {
+                    val kit: ListingKitResult = listingKitState.kit
+                    CopyBlock(
+                        label = "HEADLINE",
+                        body = kit.headline,
+                        accent = ElectricLime,
+                        onCopy = { copyText("Headline", kit.headline) }
+                    )
+                    CopyBlock(
+                        label = "DESCRIPTION",
+                        body = kit.description,
+                        accent = CyanPrism,
+                        onCopy = { copyText("Description", kit.description) }
+                    )
+                    if (kit.highlights.isNotEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = ElevatedControl,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text("KEY HIGHLIGHTS", style = MaterialTheme.typography.labelSmall, color = EmeraldReady, fontWeight = FontWeight.Bold)
+                                kit.highlights.forEach { bullet ->
+                                    Text("• $bullet", style = MaterialTheme.typography.bodySmall, color = Color.White)
+                                }
+                            }
+                        }
+                    }
+                    CopyBlock(
+                        label = "SOCIAL CAPTION",
+                        body = "${kit.socialCaption}\n\n${kit.hashtags.joinToString(" ")}",
+                        accent = HotCoral,
+                        onCopy = {
+                            copyText("Caption & hashtags", "${kit.socialCaption}\n\n${kit.hashtags.joinToString(" ")}")
+                        }
+                    )
+                    if (kit.hashtags.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            kit.hashtags.forEach { tag ->
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = CyanPrismDim,
+                                    border = BorderStroke(1.dp, CyanPrism.copy(alpha = 0.35f))
+                                ) {
+                                    Text(
+                                        text = tag,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = CyanPrism,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CopyBlock(
+    label: String,
+    body: String,
+    accent: Color,
+    onCopy: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = ElevatedControl,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, top = 8.dp, bottom = 10.dp, end = 4.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(label, style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.Bold)
+                Text(body, style = MaterialTheme.typography.bodySmall, color = Color.White)
+            }
+            IconButton(onClick = onCopy) {
+                Icon(
+                    imageVector = Icons.Rounded.ContentCopy,
+                    contentDescription = "Copy $label",
+                    tint = accent,
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }

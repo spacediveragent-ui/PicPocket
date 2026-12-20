@@ -1,7 +1,7 @@
 package com.example.ui.roadmap
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -35,20 +34,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.domain.VerticalBlueprint
 import com.example.domain.VerticalCatalog
 import com.example.domain.VerticalCategory
-import com.example.ui.theme.AmberLock
+import com.example.ui.theme.CyanPrism
+import com.example.ui.theme.ElectricLime
 import com.example.ui.theme.ElevatedControl
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldReady
 import com.example.ui.theme.GraphiteCard
+import com.example.ui.theme.HotCoral
 import com.example.ui.theme.Obsidian
 import com.example.ui.theme.SubtleHairline
 
@@ -68,70 +71,90 @@ fun RoadmapScreen(
         }
     }
 
-    LazyColumn(
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Obsidian),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .background(Obsidian)
     ) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = stringResource(R.string.roadmap_title),
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = Color.White
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(200.dp)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(CyanPrism.copy(alpha = 0.12f), Color.Transparent),
+                        radius = 480f
+                    )
                 )
-                Text(
-                    text = stringResource(R.string.roadmap_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        )
 
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                VerticalCategory.entries.forEach { cat ->
-                    val selected = cat == selectedCategory
-                    Surface(
-                        onClick = { onSelectCategory(cat) },
-                        shape = RoundedCornerShape(50),
-                        color = if (selected) AmberLock else GraphiteCard,
-                        modifier = Modifier.border(
-                            1.dp,
-                            if (selected) AmberLock else SubtleHairline,
-                            RoundedCornerShape(50)
-                        )
-                    ) {
-                        Text(
-                            text = cat.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (selected) Obsidian else Color.White,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                        )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 108.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "NEXT UP",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CyanPrism,
+                        letterSpacing = 2.5.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = stringResource(R.string.roadmap_title),
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = stringResource(R.string.roadmap_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    VerticalCategory.entries.forEach { cat ->
+                        val selected = cat == selectedCategory
+                        Surface(
+                            onClick = { onSelectCategory(cat) },
+                            shape = RoundedCornerShape(50),
+                            color = if (selected) ElectricLime else GraphiteCard,
+                            border = BorderStroke(1.dp, if (selected) ElectricLime else SubtleHairline)
+                        ) {
+                            Text(
+                                text = cat.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (selected) Obsidian else Color.White,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        items(filtered, key = { it.id }) { vertical ->
-            RoadmapCard(
-                vertical = vertical,
-                voted = votedIds.contains(vertical.id),
-                onToggleVote = { onToggleVote(vertical.id) }
-            )
-        }
+            items(filtered, key = { it.id }) { vertical ->
+                RoadmapCard(
+                    vertical = vertical,
+                    voted = votedIds.contains(vertical.id),
+                    onToggleVote = { onToggleVote(vertical.id) }
+                )
+            }
 
-        item {
-            Spacer(Modifier.height(6.dp))
-            SecurityPrivacyCard()
+            item {
+                Spacer(Modifier.height(6.dp))
+                SecurityPrivacyCard()
+            }
         }
     }
 }
@@ -145,9 +168,8 @@ private fun RoadmapCard(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = GraphiteCard,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, if (voted) AmberLock.copy(alpha = 0.5f) else SubtleHairline, RoundedCornerShape(20.dp))
+        border = BorderStroke(1.dp, if (voted) ElectricLime.copy(alpha = 0.65f) else SubtleHairline),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
@@ -167,16 +189,18 @@ private fun RoadmapCard(
                     Text(
                         text = vertical.title,
                         style = MaterialTheme.typography.titleSmall,
-                        color = Color.White
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
                     )
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = ElevatedControl
+                        color = HotCoral.copy(alpha = 0.16f)
                     ) {
                         Text(
                             text = "SOON",
                             style = MaterialTheme.typography.labelSmall,
-                            color = AmberLock,
+                            color = HotCoral,
+                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
@@ -196,7 +220,8 @@ private fun RoadmapCard(
             Surface(
                 onClick = onToggleVote,
                 shape = RoundedCornerShape(12.dp),
-                color = if (voted) AmberLock else ElevatedControl,
+                color = if (voted) ElectricLime else ElevatedControl,
+                border = BorderStroke(1.dp, if (voted) ElectricLime else SubtleHairline),
                 modifier = Modifier.testTag("vote_roadmap_${vertical.id}")
             ) {
                 Row(
@@ -207,14 +232,14 @@ private fun RoadmapCard(
                     Icon(
                         imageVector = if (voted) Icons.Rounded.CheckCircle else Icons.Rounded.ThumbUp,
                         contentDescription = if (voted) "Remove vote for ${vertical.title}" else "Vote for ${vertical.title}",
-                        tint = if (voted) Obsidian else AmberLock,
+                        tint = if (voted) Obsidian else ElectricLime,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
                         text = if (voted) "Voted" else "Vote",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (voted) Obsidian else Color.White,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -227,9 +252,8 @@ private fun SecurityPrivacyCard() {
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = GraphiteCard,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, EmeraldReady.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+        border = BorderStroke(1.dp, EmeraldReady.copy(alpha = 0.4f)),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
@@ -257,7 +281,8 @@ private fun SecurityPrivacyCard() {
                     Text(
                         text = stringResource(R.string.privacy_title),
                         style = MaterialTheme.typography.titleMedium,
-                        color = Color.White
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "Built for Android & ready for iOS",
@@ -299,7 +324,7 @@ private fun PrivacyRow(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = AmberLock,
+            tint = ElectricLime,
             modifier = Modifier
                 .padding(top = 2.dp)
                 .size(18.dp)

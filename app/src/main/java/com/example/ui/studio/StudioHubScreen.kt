@@ -1,8 +1,8 @@
 package com.example.ui.studio
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PlaylistAddCheck
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -51,86 +52,123 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.domain.VerticalBlueprint
 import com.example.domain.VerticalCatalog
 import com.example.ui.components.ApparelStudioHeroArt
-import com.example.ui.theme.AmberLock
+import com.example.ui.theme.CyanPrism
+import com.example.ui.theme.ElectricLime
 import com.example.ui.theme.ElevatedControl
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldReady
 import com.example.ui.theme.GraphiteCard
+import com.example.ui.theme.HotCoral
 import com.example.ui.theme.Obsidian
 import com.example.ui.theme.SubtleHairline
+import com.example.ui.theme.VioletFashion
 
 @Composable
 fun StudioHubScreen(
     savedShotCount: Int,
     onLaunchVertical: (VerticalBlueprint) -> Unit,
+    onLaunchMission: (VerticalBlueprint) -> Unit,
     onImportPhotoForVertical: (VerticalBlueprint) -> Unit,
     onOpenRoadmap: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    LazyColumn(
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Obsidian),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+            .background(Obsidian)
     ) {
-        item {
-            StudioHeader(savedShotCount = savedShotCount, onOpenRoadmap = onOpenRoadmap)
-        }
-
-        item {
-            QuickImportBanner(
-                onImportFood = { onImportPhotoForVertical(VerticalCatalog.foodBlueprint) }
-            )
-        }
-
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Launch Agents",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+        // Ambient coral + electric lime aura behind top studio lockup
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(260.dp)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(HotCoral.copy(alpha = 0.16f), Color.Transparent),
+                        radius = 540f
+                    )
                 )
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = EmeraldContainer
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(200.dp)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(ElectricLime.copy(alpha = 0.1f), Color.Transparent),
+                        radius = 380f
+                    )
+                )
+        )
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 108.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            item {
+                StudioHeader(savedShotCount = savedShotCount, onOpenRoadmap = onOpenRoadmap)
+            }
+
+            item {
+                QuickImportBanner(
+                    onImportFood = { onImportPhotoForVertical(VerticalCatalog.foodBlueprint) }
+                )
+            }
+
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(R.string.studio_active_count),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = EmeraldReady,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        text = "AI Director Modes",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
                     )
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = EmeraldContainer,
+                        border = BorderStroke(1.dp, EmeraldReady.copy(alpha = 0.45f))
+                    ) {
+                        Text(
+                            text = stringResource(R.string.studio_active_count),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = EmeraldReady,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
                 }
             }
-        }
 
-        items(
-            items = VerticalCatalog.activeVerticals,
-            key = { it.id }
-        ) { vertical ->
-            VerticalAgentCard(
-                vertical = vertical,
-                onLaunch = { onLaunchVertical(vertical) },
-                onImport = { onImportPhotoForVertical(vertical) }
-            )
-        }
+            items(
+                items = VerticalCatalog.activeVerticals,
+                key = { it.id }
+            ) { vertical ->
+                VerticalAgentCard(
+                    vertical = vertical,
+                    onLaunch = { onLaunchVertical(vertical) },
+                    onLaunchMission = { onLaunchMission(vertical) },
+                    onImport = { onImportPhotoForVertical(vertical) }
+                )
+            }
 
-        item {
-            ComingSoonTeaserCard(
-                count = VerticalCatalog.comingSoonVerticals.size,
-                onClick = onOpenRoadmap
-            )
+            item {
+                ComingSoonTeaserCard(
+                    count = VerticalCatalog.comingSoonVerticals.size,
+                    onClick = onOpenRoadmap
+                )
+            }
         }
     }
 }
@@ -140,7 +178,7 @@ private fun StudioHeader(
     savedShotCount: Int,
     onOpenRoadmap: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -148,33 +186,33 @@ private fun StudioHeader(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(AmberLock.copy(alpha = 0.16f))
-                        .border(1.dp, AmberLock.copy(alpha = 0.5f), CircleShape),
-                    contentAlignment = Alignment.Center
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFF0D1015),
+                    border = BorderStroke(1.dp, ElectricLime.copy(alpha = 0.45f)),
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CameraAlt,
-                        contentDescription = null,
-                        tint = AmberLock,
-                        modifier = Modifier.size(20.dp)
+                    Image(
+                        painter = painterResource(id = R.drawable.picpocket_blue_yellow_bot),
+                        contentDescription = "PicPocket logo",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
                 Column {
                     Text(
                         text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = stringResource(R.string.studio_tagline),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ElectricLime,
+                        letterSpacing = 0.6.sp
                     )
                 }
             }
@@ -183,9 +221,8 @@ private fun StudioHeader(
                 onClick = onOpenRoadmap,
                 shape = RoundedCornerShape(50),
                 color = GraphiteCard,
-                modifier = Modifier
-                    .border(1.dp, SubtleHairline, RoundedCornerShape(50))
-                    .testTag("studio_security_pill")
+                border = BorderStroke(1.dp, SubtleHairline),
+                modifier = Modifier.testTag("studio_security_pill")
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -201,14 +238,14 @@ private fun StudioHeader(
                     Text(
                         text = if (savedShotCount > 0) "$savedShotCount local" else "Private",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = Color.White
                     )
                 }
             }
         }
 
         Text(
-            text = "Pick a specialist. Follow one simple cue. Let the phone handle optics, exposure, focus, and capture.",
+            text = "Pick a pro director, run a 3-shot Autopilot Pack, or drop a Brand Ghost overlay. Your phone nails the optics automatically.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -220,11 +257,13 @@ private fun QuickImportBanner(
     onImportFood: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         color = GraphiteCard,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, SubtleHairline, RoundedCornerShape(20.dp))
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(listOf(CyanPrism.copy(alpha = 0.55f), ElectricLime.copy(alpha = 0.4f)))
+        ),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
@@ -236,14 +275,14 @@ private fun QuickImportBanner(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(AmberLock.copy(alpha = 0.14f)),
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(CyanPrism.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.AutoAwesome,
                     contentDescription = null,
-                    tint = AmberLock,
+                    tint = CyanPrism,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -251,10 +290,11 @@ private fun QuickImportBanner(
                 Text(
                     text = "Have photos already?",
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Audit existing shots with zero gallery permissions.",
+                    text = "Score, polish & write listing copy instantly.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2
@@ -262,17 +302,21 @@ private fun QuickImportBanner(
             }
             OutlinedButton(
                 onClick = onImportFood,
+                border = BorderStroke(1.dp, CyanPrism.copy(alpha = 0.7f)),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.testTag("studio_quick_import_button")
+                modifier = Modifier
+                    .height(48.dp)
+                    .testTag("studio_quick_import_button")
             ) {
                 Icon(
                     imageVector = Icons.Rounded.PhotoLibrary,
                     contentDescription = null,
+                    tint = CyanPrism,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Import", style = MaterialTheme.typography.labelMedium)
+                Text("Import", style = MaterialTheme.typography.labelMedium, color = CyanPrism)
             }
         }
     }
@@ -282,14 +326,24 @@ private fun QuickImportBanner(
 private fun VerticalAgentCard(
     vertical: VerticalBlueprint,
     onLaunch: () -> Unit,
+    onLaunchMission: () -> Unit,
     onImport: () -> Unit
 ) {
+    val accent = when (vertical.id) {
+        VerticalCatalog.ID_FOOD -> HotCoral
+        VerticalCatalog.ID_PORTRAIT -> CyanPrism
+        VerticalCatalog.ID_REAL_ESTATE -> ElectricLime
+        VerticalCatalog.ID_PRODUCT -> Color(0xFFFFD166)
+        VerticalCatalog.ID_APPAREL -> VioletFashion
+        else -> ElectricLime
+    }
+
     Card(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(26.dp),
         colors = CardDefaults.cardColors(containerColor = GraphiteCard),
+        border = BorderStroke(1.dp, SubtleHairline),
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, SubtleHairline, RoundedCornerShape(24.dp))
             .clickable(onClick = onLaunch)
             .testTag("vertical_card_${vertical.id}")
     ) {
@@ -298,7 +352,7 @@ private fun VerticalAgentCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
-                    .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                    .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
             ) {
                 val heroRes = when (vertical.id) {
                     VerticalCatalog.ID_FOOD -> R.drawable.img_vertical_food_1797788431668
@@ -319,16 +373,15 @@ private fun VerticalAgentCard(
                     ApparelStudioHeroArt(modifier = Modifier.fillMaxSize())
                 }
 
-                // Bottom scrim so overlaid specs read with razor contrast
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    Color.Black.copy(alpha = 0.25f),
+                                    Obsidian.copy(alpha = 0.25f),
                                     Color.Transparent,
-                                    Obsidian.copy(alpha = 0.90f)
+                                    Obsidian.copy(alpha = 0.94f)
                                 )
                             )
                         )
@@ -337,16 +390,17 @@ private fun VerticalAgentCard(
                 // Top optical profile pill
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = Obsidian.copy(alpha = 0.72f),
+                    color = Obsidian.copy(alpha = 0.78f),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(12.dp)
-                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(50))
                 ) {
                     Text(
                         text = vertical.opticalProfile,
                         style = MaterialTheme.typography.labelSmall,
-                        color = AmberLock,
+                        color = accent,
+                        fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
@@ -383,7 +437,6 @@ private fun VerticalAgentCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                // Sub-archetype blueprint preview row
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -398,7 +451,7 @@ private fun VerticalAgentCard(
                             Text(
                                 text = arch.label,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = Color.White.copy(alpha = 0.9f),
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
@@ -407,17 +460,17 @@ private fun VerticalAgentCard(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(
                         onClick = onLaunch,
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = AmberLock,
+                            containerColor = accent,
                             contentColor = Obsidian
                         ),
                         modifier = Modifier
-                            .weight(1f)
+                            .weight(1.1f)
                             .height(48.dp)
                             .testTag("launch_vertical_${vertical.id}")
                     ) {
@@ -426,15 +479,37 @@ private fun VerticalAgentCard(
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = stringResource(R.string.studio_launch_director),
+                            text = "Direct",
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
 
                     OutlinedButton(
+                        onClick = onLaunchMission,
+                        border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("mission_vertical_${vertical.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlaylistAddCheck,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text("Shot Pack", style = MaterialTheme.typography.labelMedium, color = Color.White)
+                    }
+
+                    OutlinedButton(
                         onClick = onImport,
+                        border = BorderStroke(1.dp, SubtleHairline),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .height(48.dp)
@@ -443,6 +518,7 @@ private fun VerticalAgentCard(
                         Icon(
                             imageVector = Icons.Rounded.PhotoLibrary,
                             contentDescription = "Import ${vertical.title} photo for audit",
+                            tint = Color.White,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -461,9 +537,9 @@ private fun ComingSoonTeaserCard(
         onClick = onClick,
         shape = RoundedCornerShape(22.dp),
         color = GraphiteCard,
+        border = BorderStroke(1.dp, SubtleHairline),
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, SubtleHairline, RoundedCornerShape(22.dp))
             .testTag("studio_coming_soon_card")
     ) {
         Row(
@@ -475,9 +551,10 @@ private fun ComingSoonTeaserCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "$count More Pro Verticals Coming Soon",
+                    text = "$count More Pro Verticals Queued",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -497,7 +574,7 @@ private fun ComingSoonTeaserCard(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                     contentDescription = "Open roadmap",
-                    tint = AmberLock,
+                    tint = ElectricLime,
                     modifier = Modifier.size(20.dp)
                 )
             }

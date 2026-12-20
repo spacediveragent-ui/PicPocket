@@ -8,16 +8,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
 private val OptiqDarkColorScheme = darkColorScheme(
-    primary = AmberLock,
+    primary = ElectricLime,
     onPrimary = Obsidian,
-    primaryContainer = AmberContainer,
+    primaryContainer = ElectricLimeDim,
     onPrimaryContainer = AmberGlow,
-    secondary = EmeraldReady,
+    secondary = HotCoral,
     onSecondary = Obsidian,
-    secondaryContainer = EmeraldContainer,
-    onSecondaryContainer = EmeraldReady,
-    tertiary = SkyInfo,
+    secondaryContainer = HotCoralDim,
+    onSecondaryContainer = ColorTokens.CoralBright,
+    tertiary = CyanPrism,
     onTertiary = Obsidian,
+    tertiaryContainer = CyanPrismDim,
+    onTertiaryContainer = CyanPrism,
     background = Obsidian,
     onBackground = AlabasterInk,
     surface = StudioSlate,
@@ -31,18 +33,22 @@ private val OptiqDarkColorScheme = darkColorScheme(
     surfaceContainerHighest = SubtleHairline,
     outline = SubtleHairline,
     outlineVariant = ElevatedControl,
-    error = CoralAlert,
+    error = HotCoral,
     onError = Obsidian,
-    errorContainer = CoralContainer,
-    onErrorContainer = CoralAlert
+    errorContainer = HotCoralDim,
+    onErrorContainer = ColorTokens.CoralBright
 )
+
+private object ColorTokens {
+    val CoralBright = androidx.compose.ui.graphics.Color(0xFFFF9C84)
+}
 
 val OptiqShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(30.dp)
 )
 
 @Composable

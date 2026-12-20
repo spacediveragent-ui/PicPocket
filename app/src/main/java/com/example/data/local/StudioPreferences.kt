@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +20,8 @@ data class StudioPreferencesState(
     val autoPilotEnabled: Boolean = true,
     val autoCaptureEnabled: Boolean = false,
     val gridOverlayEnabled: Boolean = true,
+    val timerSeconds: Int = 0,
+    val levelChimesEnabled: Boolean = true,
     val cloudConsentAcknowledged: Boolean = false,
     val roadmapVotes: Set<String> = emptySet()
 )
@@ -30,6 +33,8 @@ class StudioPreferencesRepository(private val context: Context) {
         val AUTO_PILOT = booleanPreferencesKey("auto_pilot_enabled")
         val AUTO_CAPTURE = booleanPreferencesKey("auto_capture_enabled")
         val GRID_OVERLAY = booleanPreferencesKey("grid_overlay_enabled")
+        val TIMER_SECONDS = intPreferencesKey("timer_seconds")
+        val LEVEL_CHIMES = booleanPreferencesKey("level_chimes_enabled")
         val CLOUD_CONSENT = booleanPreferencesKey("cloud_consent_acknowledged")
         val ROADMAP_VOTES = stringSetPreferencesKey("roadmap_votes")
     }
@@ -41,6 +46,8 @@ class StudioPreferencesRepository(private val context: Context) {
                 autoPilotEnabled = prefs[Keys.AUTO_PILOT] ?: true,
                 autoCaptureEnabled = prefs[Keys.AUTO_CAPTURE] ?: false,
                 gridOverlayEnabled = prefs[Keys.GRID_OVERLAY] ?: true,
+                timerSeconds = prefs[Keys.TIMER_SECONDS] ?: 0,
+                levelChimesEnabled = prefs[Keys.LEVEL_CHIMES] ?: true,
                 cloudConsentAcknowledged = prefs[Keys.CLOUD_CONSENT] ?: false,
                 roadmapVotes = prefs[Keys.ROADMAP_VOTES] ?: emptySet()
             )
@@ -62,6 +69,14 @@ class StudioPreferencesRepository(private val context: Context) {
         context.optiqDataStore.edit { it[Keys.GRID_OVERLAY] = enabled }
     }
 
+    suspend fun setTimerSeconds(seconds: Int) {
+        context.optiqDataStore.edit { it[Keys.TIMER_SECONDS] = seconds }
+    }
+
+    suspend fun setLevelChimes(enabled: Boolean) {
+        context.optiqDataStore.edit { it[Keys.LEVEL_CHIMES] = enabled }
+    }
+
     suspend fun acknowledgeCloudConsent() {
         context.optiqDataStore.edit { it[Keys.CLOUD_CONSENT] = true }
     }
@@ -76,3 +91,4 @@ class StudioPreferencesRepository(private val context: Context) {
         }
     }
 }
+

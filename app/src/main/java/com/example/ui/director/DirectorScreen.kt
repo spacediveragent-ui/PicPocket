@@ -19,7 +19,12 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,7 +33,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,36 +48,57 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoMode
 import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Cameraswitch
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.FlashAuto
 import androidx.compose.material.icons.rounded.FlashOff
+import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.GridOn
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PlaylistAddCheck
 import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VoiceOverOff
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -82,6 +107,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -89,27 +115,33 @@ import com.example.R
 import com.example.data.local.StudioPreferencesState
 import com.example.data.media.ImagePipeline
 import com.example.domain.CameraLensMode
-import com.example.domain.DirectorEngine
 import com.example.domain.FlashPolicy
+import com.example.domain.SelfieTimerOption
+import com.example.domain.SubArchetypeRule
 import com.example.domain.VerticalBlueprint
 import com.example.domain.VerticalCatalog
 import com.example.hardware.FrameQualityAnalyzer
+import com.example.hardware.ParkingSensorTone
 import com.example.hardware.VoiceCoach
 import com.example.ui.components.VerticalViewfinderOverlay
 import com.example.ui.state.DirectorUiState
-import com.example.ui.theme.AmberLock
-import com.example.ui.theme.CoralAlert
+import com.example.ui.theme.CyanPrism
+import com.example.ui.theme.ElectricLime
 import com.example.ui.theme.ElevatedControl
 import com.example.ui.theme.EmeraldReady
 import com.example.ui.theme.GraphiteCard
+import com.example.ui.theme.HotCoral
 import com.example.ui.theme.Obsidian
 import com.example.ui.theme.SubtleHairline
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
@@ -117,7 +149,7 @@ fun DirectorScreen(
     state: DirectorUiState,
     preferences: StudioPreferencesState,
     onSelectVertical: (VerticalBlueprint) -> Unit,
-    onSelectArchetype: (com.example.domain.SubArchetypeRule) -> Unit,
+    onSelectArchetype: (SubArchetypeRule) -> Unit,
     onMetricsUpdate: (com.example.hardware.FrameMetrics) -> Unit,
     onHardwareBounds: (Float, Float, Float, Int, Int, Float, Int) -> Unit,
     onZoomChanged: (Float) -> Unit,
@@ -129,10 +161,18 @@ fun DirectorScreen(
     onCaptureResult: (Bitmap) -> Unit,
     onSetBurstCapturing: (Boolean) -> Unit,
     onSetAutoCountdown: (Int?) -> Unit,
+    onSetTimerCountdown: (Int?) -> Unit,
+    onCycleTimer: () -> Unit,
     onToggleVoice: () -> Unit,
     onToggleAutoPilot: () -> Unit,
     onToggleAutoCapture: () -> Unit,
     onToggleGrid: () -> Unit,
+    onToggleLevelChimes: () -> Unit,
+    onStartMission: () -> Unit,
+    onStopMission: () -> Unit,
+    onPickGhostImage: () -> Unit,
+    onSetGhostAlpha: (Float) -> Unit,
+    onClearGhost: () -> Unit,
     onImportPhoto: () -> Unit,
     onPostMessage: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -156,12 +196,16 @@ fun DirectorScreen(
     }
 
     val voiceCoach = remember { VoiceCoach(context) }
+    val sensorTone = remember { ParkingSensorTone() }
     DisposableEffect(Unit) {
-        onDispose { voiceCoach.shutdown() }
+        onDispose {
+            voiceCoach.shutdown()
+            sensorTone.release()
+        }
     }
 
     LaunchedEffect(state.readiness.primaryCue, preferences.voiceCoachEnabled) {
-        if (preferences.voiceCoachEnabled && hasCameraPermission) {
+        if (preferences.voiceCoachEnabled && hasCameraPermission && state.timerCountdown == null) {
             voiceCoach.speak(state.readiness.primaryCue)
         }
     }
@@ -169,6 +213,30 @@ fun DirectorScreen(
     LaunchedEffect(state.readiness.isGreenLock) {
         if (state.readiness.isGreenLock) {
             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            if (preferences.levelChimesEnabled && hasCameraPermission && state.timerCountdown == null) {
+                sensorTone.chimeLocked()
+            }
+        }
+    }
+
+    // Eyes-free "Parking Sensor" leveling tone loop: pulses faster as you near dead-level
+    LaunchedEffect(
+        preferences.levelChimesEnabled,
+        hasCameraPermission,
+        state.isCapturingBurst,
+        state.timerCountdown
+    ) {
+        if (!preferences.levelChimesEnabled || !hasCameraPermission) return@LaunchedEffect
+        while (isActive) {
+            if (!state.isCapturingBurst && state.timerCountdown == null && !state.readiness.isGreenLock) {
+                val r = state.readiness
+                val combinedErr = abs(r.pitchDeltaDeg) + abs(r.rollDeltaDeg)
+                if (combinedErr in 0.5f..18f) {
+                    val alignment = (1f - (combinedErr / 18f)).coerceIn(0f, 1f)
+                    sensorTone.pingProximity(alignment)
+                }
+            }
+            delay(160L)
         }
     }
 
@@ -184,15 +252,35 @@ fun DirectorScreen(
     var camera by remember { mutableStateOf<Camera?>(null) }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
     var cameraError by remember { mutableStateOf<String?>(null) }
+    var isFrontCamera by remember { mutableStateOf(false) }
+    var flashMode by remember { mutableIntStateOf(ImageCapture.FLASH_MODE_OFF) }
+    var showArchetypeMenu by remember { mutableStateOf(false) }
+    var timerJob by remember { mutableStateOf<Job?>(null) }
     val previewView = remember { PreviewView(context) }
     val analyzerExecutor = remember { Executors.newSingleThreadExecutor() }
 
     DisposableEffect(Unit) {
-        onDispose { analyzerExecutor.shutdown() }
+        onDispose {
+            timerJob?.cancel()
+            analyzerExecutor.shutdown()
+        }
     }
 
-    // Bind CameraX lifecycle safely
-    DisposableEffect(lifecycleOwner) {
+    // Reset default flash mode per vertical policy
+    LaunchedEffect(state.activeVertical.id) {
+        flashMode = when (state.activeVertical.flashPolicy) {
+            FlashPolicy.FORCE_OFF -> ImageCapture.FLASH_MODE_OFF
+            FlashPolicy.AUTO_BALANCED -> ImageCapture.FLASH_MODE_AUTO
+            FlashPolicy.TORCH_ALLOWED -> ImageCapture.FLASH_MODE_AUTO
+        }
+    }
+
+    LaunchedEffect(flashMode, imageCapture) {
+        imageCapture?.flashMode = flashMode
+    }
+
+    // Bind CameraX lifecycle safely and rebind when switching between rear and selfie cameras
+    DisposableEffect(lifecycleOwner, isFrontCamera) {
         val providerFuture = ProcessCameraProvider.getInstance(context)
         val listener = Runnable {
             try {
@@ -202,6 +290,7 @@ fun DirectorScreen(
                 }
                 val capture = ImageCapture.Builder()
                     .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                    .setFlashMode(flashMode)
                     .build()
                 val analysis = ImageAnalysis.Builder()
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
@@ -210,10 +299,25 @@ fun DirectorScreen(
                         it.setAnalyzer(analyzerExecutor, FrameQualityAnalyzer(onMetricsUpdate))
                     }
 
+                val desiredSelector = if (isFrontCamera) {
+                    CameraSelector.DEFAULT_FRONT_CAMERA
+                } else {
+                    CameraSelector.DEFAULT_BACK_CAMERA
+                }
+                val selector = if (provider.hasCamera(desiredSelector)) {
+                    desiredSelector
+                } else {
+                    if (isFrontCamera) {
+                        isFrontCamera = false
+                        onPostMessage("Front camera unavailable on this device.")
+                    }
+                    CameraSelector.DEFAULT_BACK_CAMERA
+                }
+
                 provider.unbindAll()
                 val boundCamera = provider.bindToLifecycle(
                     lifecycleOwner,
-                    CameraSelector.DEFAULT_BACK_CAMERA,
+                    selector,
                     preview,
                     capture,
                     analysis
@@ -232,12 +336,6 @@ fun DirectorScreen(
                     evState.exposureCompensationStep.toFloat(),
                     evState.exposureCompensationIndex
                 )
-                // Default flash discipline per active blueprint
-                capture.flashMode = when (state.activeVertical.flashPolicy) {
-                    FlashPolicy.FORCE_OFF -> ImageCapture.FLASH_MODE_OFF
-                    FlashPolicy.AUTO_BALANCED -> ImageCapture.FLASH_MODE_AUTO
-                    FlashPolicy.TORCH_ALLOWED -> ImageCapture.FLASH_MODE_AUTO
-                }
                 cameraError = null
             } catch (e: Exception) {
                 cameraError = "Camera preview unavailable on this device. Use Import to audit any photo."
@@ -250,16 +348,7 @@ fun DirectorScreen(
         }
     }
 
-    // Apply flash policy whenever vertical changes
-    LaunchedEffect(state.activeVertical.flashPolicy, imageCapture) {
-        imageCapture?.flashMode = when (state.activeVertical.flashPolicy) {
-            FlashPolicy.FORCE_OFF -> ImageCapture.FLASH_MODE_OFF
-            FlashPolicy.AUTO_BALANCED -> ImageCapture.FLASH_MODE_AUTO
-            FlashPolicy.TORCH_ALLOWED -> ImageCapture.FLASH_MODE_AUTO
-        }
-    }
-
-    // Apply Auto-Pilot hardware commands from blueprint selection or AI Scene Scan
+    // Apply Auto-Pilot hardware commands from blueprint selection, Shot Pack, or AI Scene Scan
     LaunchedEffect(state.pendingHardwareCommand, camera) {
         val cmd = state.pendingHardwareCommand ?: return@LaunchedEffect
         val cam = camera ?: return@LaunchedEffect
@@ -284,7 +373,7 @@ fun DirectorScreen(
     }
 
     // Capture a crisp 2-frame burst & select the sharpest frame automatically
-    val triggerSmartCapture: () -> Unit = {
+    val executeBurstCapture: () -> Unit = {
         val cap = imageCapture
         if (cap == null || state.isCapturingBurst) {
             if (cap == null) onPostMessage("Camera isn't ready yet — try Import Photo.")
@@ -294,7 +383,11 @@ fun DirectorScreen(
                 if (preferences.voiceCoachEnabled) voiceCoach.speak("Capturing", force = true)
                 val frames = mutableListOf<Bitmap>()
                 repeat(2) {
-                    val bmp = takeBitmapSnapshot(cap, ContextCompat.getMainExecutor(context))
+                    val bmp = takeBitmapSnapshot(
+                        imageCapture = cap,
+                        executor = ContextCompat.getMainExecutor(context),
+                        mirrorHorizontally = isFrontCamera
+                    )
                     if (bmp != null) frames.add(bmp)
                     if (it == 0) delay(90L)
                 }
@@ -315,17 +408,47 @@ fun DirectorScreen(
         }
     }
 
+    // Shutter handler honoring Selfie / Long-Shot timer (Off / 3s / 5s / 10s)
+    val triggerSmartCapture: () -> Unit = {
+        if (state.timerCountdown != null) {
+            timerJob?.cancel()
+            timerJob = null
+            onSetTimerCountdown(null)
+            onPostMessage("Timer cancelled")
+        } else if (preferences.timerSeconds > 0 && imageCapture != null && !state.isCapturingBurst) {
+            timerJob?.cancel()
+            timerJob = scope.launch {
+                val total = preferences.timerSeconds
+                for (sec in total downTo 1) {
+                    onSetTimerCountdown(sec)
+                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    sensorTone.chimeCountdownTick(isFinal = sec == 1)
+                    if (preferences.voiceCoachEnabled && (sec <= 3 || sec == total)) {
+                        voiceCoach.speak("$sec", force = true)
+                    }
+                    delay(1000L)
+                }
+                onSetTimerCountdown(null)
+                executeBurstCapture()
+            }
+        } else {
+            executeBurstCapture()
+        }
+    }
+
     // Optional Green-Lock auto-capture countdown
     LaunchedEffect(
         preferences.autoCaptureEnabled,
         state.readiness.isGreenLock,
         state.isCapturingBurst,
-        state.isScanningScene
+        state.isScanningScene,
+        state.timerCountdown
     ) {
         if (preferences.autoCaptureEnabled &&
             state.readiness.isGreenLock &&
             !state.isCapturingBurst &&
             !state.isScanningScene &&
+            state.timerCountdown == null &&
             imageCapture != null
         ) {
             onSetAutoCountdown(2)
@@ -333,16 +456,34 @@ fun DirectorScreen(
             onSetAutoCountdown(1)
             delay(750L)
             onSetAutoCountdown(null)
-            triggerSmartCapture()
+            executeBurstCapture()
         } else {
             onSetAutoCountdown(null)
         }
     }
 
     val statusColor by animateColorAsState(
-        targetValue = if (state.readiness.isGreenLock) EmeraldReady else AmberLock,
+        targetValue = if (state.readiness.isGreenLock) EmeraldReady else ElectricLime,
         label = "lockStatusColor"
     )
+
+    val angleDirectionLabel = remember(state.readiness, state.telemetry.pitchDeg) {
+        val r = state.readiness
+        val pOff = abs(r.pitchDeltaDeg) > r.targetAngle.pitchToleranceDeg
+        val rOff = abs(r.rollDeltaDeg) > r.targetAngle.rollToleranceDeg
+        val arrow = when {
+            rOff && abs(r.rollDeltaDeg) > abs(r.pitchDeltaDeg) ->
+                if (r.rollDeltaDeg > 0) "←" else "→"
+            pOff -> if (r.pitchDeltaDeg > 0) "↑" else "↓"
+            rOff -> if (r.rollDeltaDeg > 0) "←" else "→"
+            else -> "✓"
+        }
+        "${state.telemetry.pitchDeg.toInt()}° / ${r.targetAngle.targetPitchDeg.toInt()}° $arrow"
+    }
+
+    val timerOption = remember(preferences.timerSeconds) {
+        SelfieTimerOption.fromSeconds(preferences.timerSeconds)
+    }
 
     Box(
         modifier = modifier
@@ -358,35 +499,50 @@ fun DirectorScreen(
                     detectTapGestures { offset ->
                         val cam = camera ?: return@detectTapGestures
                         val point = previewView.meteringPointFactory.createPoint(offset.x, offset.y)
-                        val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
+                        val action = FocusMeteringAction.Builder(
+                            point,
+                            FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE
+                        )
                             .setAutoCancelDuration(3, TimeUnit.SECONDS)
                             .build()
                         cam.cameraControl.startFocusAndMetering(action)
                         onFocusLocked(true)
-                        onPostMessage("Focus & exposure metered on tap")
+                        onPostMessage("Focus & exposure locked where you tapped")
                     }
                 }
         )
 
+        // Brand Match Ghost Overlay directly over live camera feed
+        state.ghostOverlayBitmap?.let { ghostBmp ->
+            Image(
+                bitmap = ghostBmp.asImageBitmap(),
+                contentDescription = "Brand Match ghost guide overlay",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .alpha(state.ghostOverlayAlpha)
+            )
+        }
+
         if (cameraError != null) {
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = GraphiteCard.copy(alpha = 0.94f),
+                border = BorderStroke(1.dp, SubtleHairline),
                 modifier = Modifier
                     .align(Alignment.Center)
                     .padding(24.dp)
-                    .border(1.dp, SubtleHairline, RoundedCornerShape(18.dp))
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(Icons.Rounded.Warning, contentDescription = null, tint = AmberLock, modifier = Modifier.size(32.dp))
+                    Icon(Icons.Rounded.Warning, contentDescription = null, tint = HotCoral, modifier = Modifier.size(32.dp))
                     Text(cameraError ?: "", style = MaterialTheme.typography.bodyMedium, color = Color.White, textAlign = TextAlign.Center)
                     Button(
                         onClick = onImportPhoto,
-                        colors = ButtonDefaults.buttonColors(containerColor = AmberLock, contentColor = Obsidian)
+                        colors = ButtonDefaults.buttonColors(containerColor = ElectricLime, contentColor = Obsidian)
                     ) {
                         Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
@@ -396,7 +552,7 @@ fun DirectorScreen(
             }
         }
 
-        // Ghost framing overlay + IMU bullseye reticle
+        // Ghost framing overlay + IMU bullseye reticle with directional arrows
         if (preferences.gridOverlayEnabled) {
             VerticalViewfinderOverlay(
                 guideType = state.activeVertical.overlayGuideType,
@@ -405,20 +561,20 @@ fun DirectorScreen(
             )
         }
 
-        // Top & Bottom contrast scrims
+        // Pitch-black edge contrast scrims
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(170.dp)
+                .height(210.dp)
                 .align(Alignment.TopCenter)
-                .background(Brush.verticalGradient(listOf(Obsidian.copy(alpha = 0.86f), Color.Transparent)))
+                .background(Brush.verticalGradient(listOf(Obsidian.copy(alpha = 0.92f), Color.Transparent)))
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(270.dp)
+                .height(310.dp)
                 .align(Alignment.BottomCenter)
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Obsidian.copy(alpha = 0.95f))))
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Obsidian.copy(alpha = 0.97f))))
         )
 
         // TOP HUD
@@ -426,15 +582,15 @@ fun DirectorScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
-                .padding(top = 10.dp, start = 12.dp, end = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(top = 8.dp, start = 12.dp, end = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            // Vertical agent quick switcher
+            // Row 1: Vertical quick switcher + Beat-Your-Best session badge
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 VerticalCatalog.activeVerticals.forEach { vert ->
@@ -442,157 +598,431 @@ fun DirectorScreen(
                     Surface(
                         onClick = { onSelectVertical(vert) },
                         shape = RoundedCornerShape(50),
-                        color = if (selected) AmberLock else Obsidian.copy(alpha = 0.7f),
-                        modifier = Modifier
-                            .border(
-                                1.dp,
-                                if (selected) AmberLock else Color.White.copy(alpha = 0.2f),
-                                RoundedCornerShape(50)
-                            )
-                            .testTag("director_vertical_${vert.id}")
+                        color = if (selected) ElectricLime else Obsidian.copy(alpha = 0.85f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (selected) ElectricLime else Color.White.copy(alpha = 0.2f)
+                        ),
+                        modifier = Modifier.testTag("director_vertical_${vert.id}")
                     ) {
                         Text(
                             text = vert.shortTitle,
                             style = MaterialTheme.typography.labelMedium,
                             color = if (selected) Obsidian else Color.White,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
                         )
                     }
                 }
             }
 
-            // Hardware policy & studio toggles row
+            // Row 2: Flash • Angle • Best Score • Archetype Dropdown
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                val (flashIcon, flashLabel, flashTint) = when (flashMode) {
+                    ImageCapture.FLASH_MODE_AUTO -> Triple(Icons.Rounded.FlashAuto, "Auto", ElectricLime)
+                    ImageCapture.FLASH_MODE_ON -> Triple(Icons.Rounded.FlashOn, "On", EmeraldReady)
+                    else -> Triple(Icons.Rounded.FlashOff, "Off", Color.White.copy(alpha = 0.85f))
+                }
+                Surface(
+                    onClick = {
+                        val next = when (flashMode) {
+                            ImageCapture.FLASH_MODE_OFF -> ImageCapture.FLASH_MODE_AUTO
+                            ImageCapture.FLASH_MODE_AUTO -> ImageCapture.FLASH_MODE_ON
+                            else -> ImageCapture.FLASH_MODE_OFF
+                        }
+                        flashMode = next
+                        val msg = when (next) {
+                            ImageCapture.FLASH_MODE_AUTO -> "Flash Auto — Fires only in low light"
+                            ImageCapture.FLASH_MODE_ON -> "Flash On — Watch for glossy glare"
+                            else -> "Flash Off — Natural light preferred"
+                        }
+                        onPostMessage(msg)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    color = Obsidian.copy(alpha = 0.86f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                    modifier = Modifier.testTag("director_flash_toggle")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Icon(flashIcon, contentDescription = "Toggle flash mode", tint = flashTint, modifier = Modifier.size(14.dp))
+                        Text(flashLabel, style = MaterialTheme.typography.labelSmall, color = Color.White)
+                    }
+                }
+
+                // Directional angle pill
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = Obsidian.copy(alpha = 0.86f),
+                    border = BorderStroke(
+                        1.dp,
+                        if (state.readiness.angleOk) EmeraldReady.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.16f)
+                    )
+                ) {
+                    Text(
+                        text = angleDirectionLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (state.readiness.angleOk) EmeraldReady else Color.White,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp)
+                    )
+                }
+
+                // Beat-Your-Best session pill
+                state.sessionBestScore?.let { best ->
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = Obsidian.copy(alpha = 0.72f)
+                        color = ElectricLime.copy(alpha = 0.18f),
+                        border = BorderStroke(1.dp, ElectricLime.copy(alpha = 0.65f))
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
-                            Icon(Icons.Rounded.FlashOff, contentDescription = null, tint = AmberLock, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Rounded.EmojiEvents, contentDescription = "Session best score", tint = ElectricLime, modifier = Modifier.size(13.dp))
                             Text(
-                                text = state.activeVertical.flashPolicy.label,
+                                text = "$best",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color.White
+                                color = ElectricLime,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
+                // Archetype Dropdown
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    Surface(
+                        onClick = { showArchetypeMenu = true },
+                        shape = RoundedCornerShape(10.dp),
+                        color = ElevatedControl.copy(alpha = 0.94f),
+                        border = BorderStroke(1.dp, ElectricLime.copy(alpha = 0.65f)),
+                        modifier = Modifier.testTag("director_archetype_dropdown")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = state.selectedArchetype?.label ?: "Shot Type",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ElectricLime,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Icon(
+                                Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = "Choose shot type",
+                                tint = ElectricLime,
+                                modifier = Modifier.size(15.dp)
                             )
                         }
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Obsidian.copy(alpha = 0.72f)
+                    DropdownMenu(
+                        expanded = showArchetypeMenu,
+                        onDismissRequest = { showArchetypeMenu = false },
+                        containerColor = GraphiteCard
                     ) {
-                        Text(
-                            text = "${state.telemetry.pitchDeg.toInt()}° / ${state.readiness.targetAngle.targetPitchDeg.toInt()}°",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (state.readiness.angleOk) EmeraldReady else Color.White,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                        )
-                    }
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    IconButton(
-                        onClick = onToggleGrid,
-                        modifier = Modifier.testTag("director_grid_toggle")
-                    ) {
-                        Icon(
-                            Icons.Rounded.GridOn,
-                            contentDescription = "Toggle framing guide",
-                            tint = if (preferences.gridOverlayEnabled) AmberLock else Color.White.copy(alpha = 0.6f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = onToggleAutoPilot,
-                        modifier = Modifier.testTag("director_autopilot_toggle")
-                    ) {
-                        Icon(
-                            Icons.Rounded.Tune,
-                            contentDescription = "Toggle auto-pilot camera tuning",
-                            tint = if (preferences.autoPilotEnabled) EmeraldReady else Color.White.copy(alpha = 0.6f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = onToggleAutoCapture,
-                        modifier = Modifier.testTag("director_autocapture_toggle")
-                    ) {
-                        Icon(
-                            Icons.Rounded.AutoMode,
-                            contentDescription = "Toggle Green Lock auto-capture",
-                            tint = if (preferences.autoCaptureEnabled) EmeraldReady else Color.White.copy(alpha = 0.6f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = onToggleVoice,
-                        modifier = Modifier.testTag("director_voice_toggle")
-                    ) {
-                        Icon(
-                            if (preferences.voiceCoachEnabled) Icons.Rounded.RecordVoiceOver else Icons.Rounded.VoiceOverOff,
-                            contentDescription = "Toggle voice coaching",
-                            tint = if (preferences.voiceCoachEnabled) AmberLock else Color.White.copy(alpha = 0.6f),
-                            modifier = Modifier.size(20.dp)
-                        )
+                        state.activeVertical.subArchetypes.forEach { arch ->
+                            val isSelected = state.selectedArchetype?.id == arch.id
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                text = "${arch.label} · ${arch.preferredAngle}",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = if (isSelected) ElectricLime else Color.White
+                                            )
+                                            if (isSelected) {
+                                                Icon(Icons.Rounded.Check, contentDescription = null, tint = ElectricLime, modifier = Modifier.size(16.dp))
+                                            }
+                                        }
+                                        Text(
+                                            text = arch.proTip,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 2
+                                        )
+                                    }
+                                },
+                                onClick = {
+                                    onSelectArchetype(arch)
+                                    showArchetypeMenu = false
+                                    onPostMessage("${arch.label}: target ${arch.targetPitchDeg.toInt()}° · ${arch.proTip}")
+                                }
+                            )
+                        }
                     }
                 }
             }
 
-            // Archetype selector strip
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            // Row 3: Scrollable dark glass pro control dock
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Obsidian.copy(alpha = 0.84f),
+                border = BorderStroke(1.dp, SubtleHairline),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                state.activeVertical.subArchetypes.forEach { arch ->
-                    val selected = state.selectedArchetype?.id == arch.id
-                    Surface(
-                        onClick = { onSelectArchetype(arch) },
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (selected) ElevatedControl.copy(alpha = 0.94f) else Obsidian.copy(alpha = 0.62f),
-                        modifier = Modifier.border(
-                            1.dp,
-                            if (selected) AmberLock.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.14f),
-                            RoundedCornerShape(8.dp)
-                        )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ToolbarToggleItem(
+                        icon = Icons.Rounded.Cameraswitch,
+                        label = if (isFrontCamera) "Selfie" else "Flip",
+                        active = isFrontCamera,
+                        activeTint = ElectricLime,
+                        contentDescription = "Switch front or rear camera",
+                        testTag = "director_flip_camera_button",
+                        onClick = {
+                            isFrontCamera = !isFrontCamera
+                            onPostMessage(if (isFrontCamera) "Selfie camera active" else "Rear camera active")
+                        }
+                    )
+                    ToolbarToggleItem(
+                        icon = Icons.Rounded.Timer,
+                        label = if (timerOption.seconds == 0) "Timer" else timerOption.label,
+                        active = timerOption.seconds > 0,
+                        activeTint = HotCoral,
+                        contentDescription = "Cycle selfie and long-shot timer",
+                        testTag = "director_timer_toggle",
+                        onClick = onCycleTimer
+                    )
+                    ToolbarToggleItem(
+                        icon = Icons.Rounded.Layers,
+                        label = "Ghost",
+                        active = state.ghostOverlayBitmap != null,
+                        activeTint = CyanPrism,
+                        contentDescription = "Pick reference photo for Brand Match ghost overlay",
+                        testTag = "director_ghost_button",
+                        onClick = {
+                            if (state.ghostOverlayBitmap != null) {
+                                onClearGhost()
+                                onPostMessage("Brand Match ghost cleared")
+                            } else {
+                                onPickGhostImage()
+                            }
+                        }
+                    )
+                    ToolbarToggleItem(
+                        icon = Icons.Rounded.GridOn,
+                        label = "Guide",
+                        active = preferences.gridOverlayEnabled,
+                        activeTint = ElectricLime,
+                        contentDescription = "Toggle framing guide and tilt level",
+                        testTag = "director_grid_toggle",
+                        onClick = {
+                            val next = !preferences.gridOverlayEnabled
+                            onToggleGrid()
+                            onPostMessage(if (next) "Guide On — Framing frame & tilt arrows" else "Guide Hidden")
+                        }
+                    )
+                    ToolbarToggleItem(
+                        icon = Icons.Rounded.Tune,
+                        label = "Auto",
+                        active = preferences.autoPilotEnabled,
+                        activeTint = EmeraldReady,
+                        contentDescription = "Toggle auto-pilot zoom and exposure tuning",
+                        testTag = "director_autopilot_toggle",
+                        onClick = {
+                            val next = !preferences.autoPilotEnabled
+                            onToggleAutoPilot()
+                            onPostMessage(if (next) "Auto-Pilot On — Auto-tunes zoom & EV" else "Manual zoom & EV")
+                        }
+                    )
+                    ToolbarToggleItem(
+                        icon = Icons.Rounded.AutoMode,
+                        label = "Snap",
+                        active = preferences.autoCaptureEnabled,
+                        activeTint = EmeraldReady,
+                        contentDescription = "Toggle auto-capture on Green Lock",
+                        testTag = "director_autocapture_toggle",
+                        onClick = {
+                            val next = !preferences.autoCaptureEnabled
+                            onToggleAutoCapture()
+                            onPostMessage(if (next) "Auto-Snap On — Captures on Green Lock" else "Auto-Snap Off")
+                        }
+                    )
+                    ToolbarToggleItem(
+                        icon = if (preferences.levelChimesEnabled) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                        label = "Chime",
+                        active = preferences.levelChimesEnabled,
+                        activeTint = CyanPrism,
+                        contentDescription = "Toggle eyes-free leveling audio chimes",
+                        testTag = "director_chime_toggle",
+                        onClick = onToggleLevelChimes
+                    )
+                    ToolbarToggleItem(
+                        icon = if (preferences.voiceCoachEnabled) Icons.Rounded.RecordVoiceOver else Icons.Rounded.VoiceOverOff,
+                        label = "Voice",
+                        active = preferences.voiceCoachEnabled,
+                        activeTint = ElectricLime,
+                        contentDescription = "Toggle spoken voice coaching",
+                        testTag = "director_voice_toggle",
+                        onClick = {
+                            val next = !preferences.voiceCoachEnabled
+                            onToggleVoice()
+                            onPostMessage(if (next) "Voice Coach On — Spoken framing cues" else "Voice Coach Muted")
+                        }
+                    )
+                }
+            }
+
+            // Row 4: Shot-List Autopilot Mission Strip (either live stepper or one-tap Start Pack)
+            val activeMission = state.activeMission
+            if (activeMission != null) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (state.missionCompleted) EmeraldReady.copy(alpha = 0.16f) else HotCoral.copy(alpha = 0.16f),
+                    border = BorderStroke(
+                        1.dp,
+                        if (state.missionCompleted) EmeraldReady.copy(alpha = 0.7f) else HotCoral.copy(alpha = 0.7f)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = "${arch.label} • ${arch.targetPitchDeg.toInt()}°",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (selected) AmberLock else Color.White.copy(alpha = 0.85f),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        Icon(
+                            imageVector = if (state.missionCompleted) Icons.Rounded.Check else Icons.Rounded.PlaylistAddCheck,
+                            contentDescription = null,
+                            tint = if (state.missionCompleted) EmeraldReady else HotCoral,
+                            modifier = Modifier.size(18.dp)
                         )
+                        Column(modifier = Modifier.weight(1f)) {
+                            val stepText = if (state.missionCompleted) {
+                                "${activeMission.title} complete!"
+                            } else {
+                                val step = activeMission.steps.getOrNull(state.missionStepIndex)
+                                "PACK ${state.missionStepIndex + 1}/${activeMission.steps.size} · ${step?.title ?: ""}"
+                            }
+                            Text(
+                                text = stepText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            val hintText = if (state.missionCompleted) {
+                                "Check your shots inside the Vault"
+                            } else {
+                                activeMission.steps.getOrNull(state.missionStepIndex)?.hint ?: ""
+                            }
+                            Text(
+                                text = hintText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.78f),
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        IconButton(
+                            onClick = onStopMission,
+                            modifier = Modifier.testTag("director_stop_mission_button")
+                        ) {
+                            Icon(
+                                Icons.Rounded.Close,
+                                contentDescription = "Exit Shot Pack",
+                                tint = Color.White.copy(alpha = 0.8f),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Start
+                ) {
+                    Surface(
+                        onClick = onStartMission,
+                        shape = RoundedCornerShape(50),
+                        color = Obsidian.copy(alpha = 0.78f),
+                        border = BorderStroke(1.dp, HotCoral.copy(alpha = 0.7f)),
+                        modifier = Modifier.testTag("director_start_mission_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(Icons.Rounded.PlaylistAddCheck, contentDescription = null, tint = HotCoral, modifier = Modifier.size(14.dp))
+                            val packName = VerticalCatalog.missionFor(state.activeVertical.id)?.title ?: "Shot Pack"
+                            Text(
+                                text = "Start $packName",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // Countdown badge in center when Green-Lock auto-capture fires
-        state.autoCaptureCountdown?.let { sec ->
+        // Giant glowing center countdown ring for Selfie Timer or Green-Lock Auto-Snap
+        val activeCountdown = state.timerCountdown ?: state.autoCaptureCountdown
+        val isSelfieTimer = state.timerCountdown != null
+        if (activeCountdown != null) {
             Surface(
+                onClick = {
+                    if (isSelfieTimer) {
+                        timerJob?.cancel()
+                        timerJob = null
+                        onSetTimerCountdown(null)
+                        onPostMessage("Timer cancelled")
+                    }
+                },
                 shape = CircleShape,
-                color = EmeraldReady.copy(alpha = 0.92f),
+                color = Obsidian.copy(alpha = 0.82f),
+                border = BorderStroke(4.dp, if (isSelfieTimer) HotCoral else EmeraldReady),
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(74.dp)
+                    .size(116.dp)
+                    .testTag("director_countdown_ring")
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                Column(
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     Text(
-                        text = "$sec",
-                        style = MaterialTheme.typography.displayMedium,
-                        color = Obsidian
+                        text = "$activeCountdown",
+                        style = MaterialTheme.typography.displayLarge,
+                        color = if (isSelfieTimer) ElectricLime else EmeraldReady,
+                        fontWeight = FontWeight.Bold
                     )
+                    if (isSelfieTimer) {
+                        Text(
+                            text = "TAP TO CANCEL",
+                            fontSize = 8.sp,
+                            color = Color.White.copy(alpha = 0.72f),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
@@ -602,15 +1032,62 @@ fun DirectorScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .padding(start = 14.dp, end = 14.dp, bottom = 92.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // Brand Match Ghost Opacity Slider (visible only when a ghost overlay is active)
+            AnimatedVisibility(
+                visible = state.ghostOverlayBitmap != null,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Obsidian.copy(alpha = 0.9f),
+                    border = BorderStroke(1.dp, CyanPrism.copy(alpha = 0.6f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Rounded.Layers, contentDescription = null, tint = CyanPrism, modifier = Modifier.size(16.dp))
+                        Text(
+                            text = "${(state.ghostOverlayAlpha * 100).roundToInt()}%",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CyanPrism,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Slider(
+                            value = state.ghostOverlayAlpha,
+                            onValueChange = onSetGhostAlpha,
+                            valueRange = 0.12f..0.75f,
+                            colors = SliderDefaults.colors(
+                                thumbColor = CyanPrism,
+                                activeTrackColor = CyanPrism,
+                                inactiveTrackColor = SubtleHairline
+                            ),
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(
+                            onClick = onClearGhost,
+                            modifier = Modifier.testTag("director_clear_ghost_button")
+                        ) {
+                            Icon(Icons.Rounded.Close, contentDescription = "Remove ghost overlay", tint = Color.White, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+
             // Surface real AI scan errors transparently
             state.scanError?.let { errMsg ->
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = CoralAlert.copy(alpha = 0.92f),
+                    color = HotCoral.copy(alpha = 0.96f),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onClearScanError() }
@@ -627,15 +1104,14 @@ fun DirectorScreen(
 
             // Live prioritized single-sentence coaching pill
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = Obsidian.copy(alpha = 0.82f),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, statusColor.copy(alpha = 0.75f), RoundedCornerShape(16.dp))
+                shape = RoundedCornerShape(18.dp),
+                color = Obsidian.copy(alpha = 0.9f),
+                border = BorderStroke(1.2.dp, statusColor.copy(alpha = 0.85f)),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -643,13 +1119,14 @@ fun DirectorScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (state.readiness.isGreenLock) "GREEN LOCK" else state.selectedArchetype?.label?.uppercase() ?: "COACH",
+                            text = if (state.readiness.isGreenLock) "GREEN LOCK · READY" else state.selectedArchetype?.label?.uppercase() ?: "COACH",
                             style = MaterialTheme.typography.labelSmall,
-                            color = statusColor
+                            color = statusColor,
+                            fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = state.aiCoaching?.lightingStatus
-                                ?: "Luma ${state.telemetry.meanLuma.toInt()} • Clip ${"%.0f".format(state.telemetry.highlightClipPct)}%",
+                                ?: "Light ${state.telemetry.meanLuma.toInt()} · Glare ${"%.0f".format(state.telemetry.highlightClipPct)}%",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.72f)
                         )
@@ -665,7 +1142,7 @@ fun DirectorScreen(
                         Text(
                             text = warn,
                             style = MaterialTheme.typography.bodySmall,
-                            color = AmberLock.copy(alpha = 0.92f),
+                            color = HotCoral,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -679,12 +1156,12 @@ fun DirectorScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     CameraLensMode.entries.forEach { lens ->
                         val available = lens.ratio >= state.telemetry.minHardwareZoom - 0.1f &&
                             lens.ratio <= state.telemetry.maxHardwareZoom + 0.1f
                         if (available) {
-                            val active = kotlin.math.abs(state.telemetry.currentZoom - lens.ratio) < 0.35f
+                            val active = abs(state.telemetry.currentZoom - lens.ratio) < 0.35f
                             Surface(
                                 onClick = {
                                     val clamped = lens.ratio.coerceIn(
@@ -695,113 +1172,126 @@ fun DirectorScreen(
                                     onZoomChanged(clamped)
                                 },
                                 shape = CircleShape,
-                                color = if (active) AmberLock else Obsidian.copy(alpha = 0.72f),
-                                modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
+                                color = if (active) ElectricLime else Obsidian.copy(alpha = 0.88f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (active) ElectricLime else SubtleHairline
+                                )
                             ) {
                                 Text(
                                     text = lens.label,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (active) Obsidian else Color.White,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp)
                                 )
                             }
                         }
                     }
                 }
 
-                // EV quick steppers
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                // EV quick steppers inside a single dark glass pill
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Obsidian.copy(alpha = 0.88f),
+                    border = BorderStroke(1.dp, SubtleHairline)
                 ) {
-                    Surface(
-                        onClick = {
-                            val cam = camera ?: return@Surface
-                            val next = (state.telemetry.currentEvIndex - 1).coerceAtLeast(state.telemetry.minEvIndex)
-                            cam.cameraControl.setExposureCompensationIndex(next)
-                            onEvChanged(next)
-                        },
-                        shape = CircleShape,
-                        color = Obsidian.copy(alpha = 0.72f)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 2.dp)
                     ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .clickable {
+                                    val cam = camera ?: return@clickable
+                                    val next = (state.telemetry.currentEvIndex - 1).coerceAtLeast(state.telemetry.minEvIndex)
+                                    cam.cameraControl.setExposureCompensationIndex(next)
+                                    onEvChanged(next)
+                                }
+                        ) {
+                            Text("−", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                        }
                         Text(
-                            text = "−",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            text = "EV ${"%+.1f".format(state.telemetry.currentEvValue)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ElectricLime,
+                            fontWeight = FontWeight.Bold
                         )
-                    }
-                    Text(
-                        text = "EV ${"%+.1f".format(state.telemetry.currentEvValue)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-                    Surface(
-                        onClick = {
-                            val cam = camera ?: return@Surface
-                            val next = (state.telemetry.currentEvIndex + 1).coerceAtMost(state.telemetry.maxEvIndex)
-                            cam.cameraControl.setExposureCompensationIndex(next)
-                            onEvChanged(next)
-                        },
-                        shape = CircleShape,
-                        color = Obsidian.copy(alpha = 0.72f)
-                    ) {
-                        Text(
-                            text = "+",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .clickable {
+                                    val cam = camera ?: return@clickable
+                                    val next = (state.telemetry.currentEvIndex + 1).coerceAtMost(state.telemetry.maxEvIndex)
+                                    cam.cameraControl.setExposureCompensationIndex(next)
+                                    onEvChanged(next)
+                                }
+                        ) {
+                            Text("+", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                        }
                     }
                 }
             }
 
-            // Primary Capture Bar: Scan Scene (AI) • Smart Shutter • Import Photo
+            // Primary Capture Bar: AI Scan • Smart Shutter • Import Photo
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedButton(
+                Surface(
                     onClick = {
                         val bmp = previewView.bitmap
                         if (bmp != null) {
                             onAnalyzeScene(bmp)
                         } else {
-                            onPostMessage("Wait for viewfinder frame, then tap Scan Scene.")
+                            onPostMessage("Wait for viewfinder frame, then tap AI Scan.")
                         }
                     },
                     enabled = !state.isScanningScene,
                     shape = RoundedCornerShape(16.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                    color = Obsidian.copy(alpha = 0.9f),
+                    border = BorderStroke(1.dp, CyanPrism.copy(alpha = 0.75f)),
                     modifier = Modifier
                         .height(48.dp)
                         .testTag("director_scan_scene_button")
                 ) {
-                    if (state.isScanningScene) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = AmberLock
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        if (state.isScanningScene) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = CyanPrism
+                            )
+                        } else {
+                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = CyanPrism, modifier = Modifier.size(18.dp))
+                        }
+                        Text(
+                            text = if (state.isScanningScene) "Scanning" else "AI Scan",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White
                         )
-                    } else {
-                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                     }
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = if (state.isScanningScene) "Scanning" else stringResource(R.string.director_scan_scene),
-                        style = MaterialTheme.typography.labelMedium
-                    )
                 }
 
-                // Pro shutter with Green-Lock outer ring
+                // Pro shutter with neon lime / emerald / coral timer ring
+                val shutterRingColor = if (state.timerCountdown != null) HotCoral else statusColor
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(76.dp)
+                        .size(78.dp)
                         .clip(CircleShape)
-                        .border(4.dp, statusColor, CircleShape)
+                        .background(Obsidian.copy(alpha = 0.65f))
+                        .border(4.dp, shutterRingColor, CircleShape)
                         .clickable(enabled = !state.isCapturingBurst) { triggerSmartCapture() }
                         .testTag("director_shutter_button")
                 ) {
@@ -809,7 +1299,13 @@ fun DirectorScreen(
                         modifier = Modifier
                             .size(58.dp)
                             .clip(CircleShape)
-                            .background(if (state.readiness.isGreenLock) EmeraldReady else Color.White),
+                            .background(
+                                when {
+                                    state.timerCountdown != null -> HotCoral
+                                    state.readiness.isGreenLock -> EmeraldReady
+                                    else -> ElectricLime
+                                }
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         if (state.isCapturingBurst) {
@@ -820,8 +1316,8 @@ fun DirectorScreen(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Rounded.CameraAlt,
-                                contentDescription = "Capture burst and pick sharpest shot",
+                                imageVector = if (state.timerCountdown != null) Icons.Rounded.Close else Icons.Rounded.CameraAlt,
+                                contentDescription = if (state.timerCountdown != null) "Cancel timer" else "Capture burst and pick sharpest shot",
                                 tint = Obsidian,
                                 modifier = Modifier.size(26.dp)
                             )
@@ -829,20 +1325,62 @@ fun DirectorScreen(
                     }
                 }
 
-                OutlinedButton(
+                Surface(
                     onClick = onImportPhoto,
                     shape = RoundedCornerShape(16.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                    color = Obsidian.copy(alpha = 0.9f),
+                    border = BorderStroke(1.dp, SubtleHairline),
                     modifier = Modifier
                         .height(48.dp)
                         .testTag("director_import_button")
                 ) {
-                    Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Import", style = MaterialTheme.typography.labelMedium)
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Text("Import", style = MaterialTheme.typography.labelLarge, color = Color.White)
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ToolbarToggleItem(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    activeTint: Color,
+    contentDescription: String,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 11.dp, vertical = 8.dp)
+            .testTag(testTag)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = if (active) activeTint else Color.White.copy(alpha = 0.56f),
+            modifier = Modifier.size(19.dp)
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+            color = if (active) activeTint else Color.White.copy(alpha = 0.68f),
+            maxLines = 1
+        )
     }
 }
 
@@ -862,17 +1400,17 @@ private fun CameraPermissionGate(
     ) {
         Box(
             modifier = Modifier
-                .size(76.dp)
+                .size(80.dp)
                 .clip(CircleShape)
-                .background(AmberLock.copy(alpha = 0.14f))
-                .border(1.dp, AmberLock.copy(alpha = 0.5f), CircleShape),
+                .background(ElectricLime.copy(alpha = 0.14f))
+                .border(1.5.dp, ElectricLime.copy(alpha = 0.65f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Rounded.CameraAlt,
                 contentDescription = null,
-                tint = AmberLock,
-                modifier = Modifier.size(34.dp)
+                tint = ElectricLime,
+                modifier = Modifier.size(36.dp)
             )
         }
         Spacer(Modifier.height(20.dp))
@@ -893,7 +1431,7 @@ private fun CameraPermissionGate(
         Button(
             onClick = onRequestCamera,
             shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = AmberLock, contentColor = Obsidian),
+            colors = ButtonDefaults.buttonColors(containerColor = ElectricLime, contentColor = Obsidian),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
@@ -919,13 +1457,14 @@ private fun CameraPermissionGate(
 
 private suspend fun takeBitmapSnapshot(
     imageCapture: ImageCapture,
-    executor: java.util.concurrent.Executor
+    executor: java.util.concurrent.Executor,
+    mirrorHorizontally: Boolean
 ): Bitmap? = suspendCancellableCoroutine { cont ->
     imageCapture.takePicture(
         executor,
         object : ImageCapture.OnImageCapturedCallback() {
             override fun onCaptureSuccess(image: ImageProxy) {
-                val bmp = imageProxyToBitmap(image)
+                val bmp = imageProxyToBitmap(image, mirrorHorizontally)
                 image.close()
                 if (cont.isActive) cont.resume(bmp)
             }
@@ -937,15 +1476,18 @@ private suspend fun takeBitmapSnapshot(
     )
 }
 
-private fun imageProxyToBitmap(image: ImageProxy): Bitmap? {
+private fun imageProxyToBitmap(image: ImageProxy, mirrorHorizontally: Boolean): Bitmap? {
     return try {
         val buffer = image.planes[0].buffer
         val bytes = ByteArray(buffer.remaining())
         buffer.get(bytes)
         val raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
         val rotation = image.imageInfo.rotationDegrees.toFloat()
-        if (rotation != 0f) {
-            val matrix = Matrix().apply { postRotate(rotation) }
+        if (rotation != 0f || mirrorHorizontally) {
+            val matrix = Matrix().apply {
+                if (rotation != 0f) postRotate(rotation)
+                if (mirrorHorizontally) postScale(-1f, 1f)
+            }
             Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, matrix, true)
         } else {
             raw

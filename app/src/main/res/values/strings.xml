@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Optiq</string>
+    <string name="app_name">PicPocket</string>
     <string name="nav_studio">Studio</string>
     <string name="nav_director">Director</string>
     <string name="nav_gallery">Gallery</string>
@@ -12,7 +12,7 @@
     <string name="director_auto_pilot">Auto-Pilot</string>
     <string name="director_voice_coach">Voice</string>
     <string name="director_camera_permission_title">Camera access needed</string>
-    <string name="director_camera_permission_body">Optiq needs camera permission to display the live viewfinder, read brightness, and tune zoom and exposure automatically. No gallery permission is requested.</string>
+    <string name="director_camera_permission_body">PicPocket needs camera permission to display the live viewfinder, read brightness, and tune zoom and exposure automatically. No gallery permission is requested.</string>
     <string name="director_grant_camera">Enable Camera</string>
     <string name="director_import_fallback">Audit an Existing Photo Instead</string>
     <string name="gallery_empty_title">Your studio log is empty</string>

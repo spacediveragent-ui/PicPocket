@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -65,11 +67,12 @@ import com.example.ui.roadmap.RoadmapScreen
 import com.example.ui.state.AuditUiState
 import com.example.ui.state.OptiqViewModel
 import com.example.ui.studio.StudioHubScreen
-import com.example.ui.theme.AmberContainer
-import com.example.ui.theme.AmberLock
+import com.example.ui.theme.ElectricLime
+import com.example.ui.theme.ElectricLimeDim
 import com.example.ui.theme.Obsidian
 import com.example.ui.theme.OptiqTheme
 import com.example.ui.theme.StudioSlate
+import com.example.ui.theme.SubtleHairline
 
 private object Routes {
     const val STUDIO = "studio"
@@ -88,8 +91,8 @@ private data class NavDestination(
 private val TopDestinations = listOf(
     NavDestination(Routes.STUDIO, "Studio", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
     NavDestination(Routes.DIRECTOR, "Director", Icons.Rounded.CameraAlt, Icons.Outlined.CameraAlt),
-    NavDestination(Routes.GALLERY, "Gallery", Icons.Rounded.PhotoLibrary, Icons.Outlined.PhotoLibrary),
-    NavDestination(Routes.ROADMAP, "Roadmap", Icons.Rounded.Explore, Icons.Outlined.Explore)
+    NavDestination(Routes.GALLERY, "Vault", Icons.Rounded.PhotoLibrary, Icons.Outlined.PhotoLibrary),
+    NavDestination(Routes.ROADMAP, "Next", Icons.Rounded.Explore, Icons.Outlined.Explore)
 )
 
 class MainActivity : ComponentActivity() {
@@ -120,6 +123,7 @@ private fun OptiqApp(
 
     val directorState by viewModel.directorState.collectAsStateWithLifecycle()
     val auditState by viewModel.auditState.collectAsStateWithLifecycle()
+    val listingKitState by viewModel.listingKitState.collectAsStateWithLifecycle()
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
     val savedShots by viewModel.savedShots.collectAsStateWithLifecycle()
     val galleryFilter by viewModel.galleryFilter.collectAsStateWithLifecycle()
@@ -145,9 +149,23 @@ private fun OptiqApp(
         importTargetVertical = null
     }
 
+    val ghostPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.setGhostOverlayFromUri(uri)
+        }
+    }
+
     val launchImport: (VerticalBlueprint) -> Unit = { vertical ->
         importTargetVertical = vertical
         photoPickerLauncher.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        )
+    }
+
+    val launchGhostPicker: () -> Unit = {
+        ghostPickerLauncher.launch(
             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
         )
     }
@@ -186,11 +204,11 @@ private fun OptiqApp(
                             },
                             label = { Text(dest.label, style = MaterialTheme.typography.labelSmall) },
                             colors = NavigationRailItemDefaults.colors(
-                                selectedIconColor = AmberLock,
-                                selectedTextColor = AmberLock,
-                                indicatorColor = AmberContainer,
-                                unselectedIconColor = Color.White.copy(alpha = 0.6f),
-                                unselectedTextColor = Color.White.copy(alpha = 0.6f)
+                                selectedIconColor = ElectricLime,
+                                selectedTextColor = ElectricLime,
+                                indicatorColor = ElectricLimeDim,
+                                unselectedIconColor = Color.White.copy(alpha = 0.56f),
+                                unselectedTextColor = Color.White.copy(alpha = 0.56f)
                             ),
                             modifier = Modifier.testTag("nav_rail_${dest.route}")
                         )
@@ -204,31 +222,39 @@ private fun OptiqApp(
                 snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                 bottomBar = {
                     if (!useRail && auditState is AuditUiState.Hidden) {
-                        NavigationBar(
-                            containerColor = StudioSlate.copy(alpha = 0.96f),
-                            tonalElevation = 0.dp
-                        ) {
-                            TopDestinations.forEach { dest ->
-                                val selected = currentRoute == dest.route
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { navigateToTab(dest.route) },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                            contentDescription = dest.label
-                                        )
-                                    },
-                                    label = { Text(dest.label, style = MaterialTheme.typography.labelSmall) },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = AmberLock,
-                                        selectedTextColor = AmberLock,
-                                        indicatorColor = AmberContainer,
-                                        unselectedIconColor = Color.White.copy(alpha = 0.6f),
-                                        unselectedTextColor = Color.White.copy(alpha = 0.6f)
-                                    ),
-                                    modifier = Modifier.testTag("nav_bar_${dest.route}")
-                                )
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(SubtleHairline.copy(alpha = 0.65f))
+                            )
+                            NavigationBar(
+                                containerColor = Obsidian.copy(alpha = 0.96f),
+                                tonalElevation = 0.dp
+                            ) {
+                                TopDestinations.forEach { dest ->
+                                    val selected = currentRoute == dest.route
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = { navigateToTab(dest.route) },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                                contentDescription = dest.label
+                                            )
+                                        },
+                                        label = { Text(dest.label, style = MaterialTheme.typography.labelSmall) },
+                                        colors = NavigationBarItemDefaults.colors(
+                                            selectedIconColor = ElectricLime,
+                                            selectedTextColor = ElectricLime,
+                                            indicatorColor = ElectricLimeDim,
+                                            unselectedIconColor = Color.White.copy(alpha = 0.54f),
+                                            unselectedTextColor = Color.White.copy(alpha = 0.54f)
+                                        ),
+                                        modifier = Modifier.testTag("nav_bar_${dest.route}")
+                                    )
+                                }
                             }
                         }
                     }
@@ -249,6 +275,10 @@ private fun OptiqApp(
                                 savedShotCount = savedShots.size,
                                 onLaunchVertical = { vertical ->
                                     viewModel.selectVertical(vertical)
+                                    navigateToTab(Routes.DIRECTOR)
+                                },
+                                onLaunchMission = { vertical ->
+                                    viewModel.startMission(vertical)
                                     navigateToTab(Routes.DIRECTOR)
                                 },
                                 onImportPhotoForVertical = launchImport,
@@ -274,10 +304,18 @@ private fun OptiqApp(
                                 },
                                 onSetBurstCapturing = viewModel::setBurstCapturing,
                                 onSetAutoCountdown = viewModel::setAutoCaptureCountdown,
+                                onSetTimerCountdown = viewModel::setTimerCountdown,
+                                onCycleTimer = viewModel::cycleTimerSeconds,
                                 onToggleVoice = viewModel::toggleVoiceCoach,
                                 onToggleAutoPilot = viewModel::toggleAutoPilot,
                                 onToggleAutoCapture = viewModel::toggleAutoCapture,
                                 onToggleGrid = viewModel::toggleGridOverlay,
+                                onToggleLevelChimes = viewModel::toggleLevelChimes,
+                                onStartMission = { viewModel.startMission(directorState.activeVertical) },
+                                onStopMission = viewModel::stopMission,
+                                onPickGhostImage = launchGhostPicker,
+                                onSetGhostAlpha = viewModel::setGhostOverlayAlpha,
+                                onClearGhost = viewModel::clearGhostOverlay,
                                 onImportPhoto = { launchImport(directorState.activeVertical) },
                                 onPostMessage = viewModel::postMessage
                             )
@@ -288,6 +326,10 @@ private fun OptiqApp(
                                 activeFilterId = galleryFilter,
                                 onSelectFilter = viewModel::setGalleryFilter,
                                 onOpenRecord = viewModel::openSavedRecord,
+                                onUseAsGhost = { record ->
+                                    viewModel.setGhostOverlayFromPath(record.imagePath)
+                                    navigateToTab(Routes.DIRECTOR)
+                                },
                                 onDeleteRecord = viewModel::deleteSavedRecord,
                                 onLaunchDirector = { navigateToTab(Routes.DIRECTOR) }
                             )
@@ -315,12 +357,18 @@ private fun OptiqApp(
             ) {
                 AuditExportOverlay(
                     state = auditState,
+                    listingKitState = listingKitState,
                     onDismiss = viewModel::dismissAudit,
                     onRetry = viewModel::retryAudit,
                     onSelectPreset = viewModel::selectAuditCropPreset,
                     onTogglePolish = viewModel::toggleAuditPolish,
                     onSaveToLog = viewModel::saveCurrentAuditToLog,
                     onExportGallery = viewModel::exportCurrentCrop,
+                    onUseAsGhost = {
+                        viewModel.useBitmapAsGhostFromAudit()
+                        navigateToTab(Routes.DIRECTOR)
+                    },
+                    onGenerateListingKit = viewModel::generateListingKit,
                     onShare = {
                         viewModel.buildShareUri { uri ->
                             val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -328,7 +376,7 @@ private fun OptiqApp(
                                 putExtra(Intent.EXTRA_STREAM, uri)
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
-                            context.startActivity(Intent.createChooser(shareIntent, "Share Optiq export"))
+                            context.startActivity(Intent.createChooser(shareIntent, "Share PicPocket export"))
                         }
                     }
                 )
