@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">Optiq</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_director">Director</string>
+    <string name="nav_gallery">Gallery</string>
+    <string name="nav_roadmap">Roadmap</string>
+    <string name="studio_tagline">Pro vertical camera agents</string>
+    <string name="studio_active_count">5 Live Agents</string>
+    <string name="studio_import_cta">Import &amp; Audit Photo</string>
+    <string name="studio_launch_director">Open Director</string>
+    <string name="director_scan_scene">Scan Scene</string>
+    <string name="director_auto_pilot">Auto-Pilot</string>
+    <string name="director_voice_coach">Voice</string>
+    <string name="director_camera_permission_title">Camera access needed</string>
+    <string name="director_camera_permission_body">Optiq needs camera permission to display the live viewfinder, read brightness, and tune zoom and exposure automatically. No gallery permission is requested.</string>
+    <string name="director_grant_camera">Enable Camera</string>
+    <string name="director_import_fallback">Audit an Existing Photo Instead</string>
+    <string name="gallery_empty_title">Your studio log is empty</string>
+    <string name="gallery_empty_body">Capture with any vertical agent or import an existing shot to see pro scorecards and business crop exports here.</string>
+    <string name="roadmap_title">Coming Next</string>
+    <string name="roadmap_subtitle">Vote for the next pro vertical agents we build after the core 5.</string>
+    <string name="privacy_title">Security &amp; Privacy</string>
+</resources>
