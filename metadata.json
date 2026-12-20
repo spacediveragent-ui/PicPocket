@@ -1,6 +1,6 @@
 {
   "name": "PicPocket",
-  "description": "AI Camera Director with 5 pro vertical agents (Food, Portrait, Real Estate, Product, Apparel), autonomous camera tuning, live sensor coaching, and multi-format business exports.",
+  "description": "AI Camera Director with 6 vertical agents (Everyday, Food, Portrait, Real Estate, Product, Apparel), autonomous camera tuning, live sensor coaching, and multi-format business exports.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -8,6 +8,7 @@ and generates ready-to-publish listing copy.
 
 | Agent | Focus |
 |---|---|
+| Everyday & Casual | Point-and-shoot for anything — streets, objects, people, travel |
 | Food & Culinary | Appetizing depth, zero glare, clean tables |
 | Personal Portrait | Flattering optics, natural light, eye-level framing |
 | Real Estate & Interiors | Dead-straight verticals, bright balanced rooms |

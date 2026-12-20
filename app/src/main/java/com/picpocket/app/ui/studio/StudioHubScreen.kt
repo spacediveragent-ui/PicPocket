@@ -359,6 +359,7 @@ private fun VerticalAgentCard(
                     VerticalCatalog.ID_PORTRAIT -> R.drawable.img_vertical_portrait_1797788430498
                     VerticalCatalog.ID_REAL_ESTATE -> R.drawable.img_vertical_realestate_1797788433212
                     VerticalCatalog.ID_PRODUCT -> R.drawable.img_vertical_product_1797788433536
+                    VerticalCatalog.ID_EVERYDAY -> R.drawable.picpocket_blue_yellow_bot
                     else -> null
                 }
 

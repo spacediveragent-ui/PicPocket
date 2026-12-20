@@ -5,7 +5,7 @@
     <string name="nav_gallery">Gallery</string>
     <string name="nav_roadmap">Roadmap</string>
     <string name="studio_tagline">Pro vertical camera agents</string>
-    <string name="studio_active_count">5 Live Agents</string>
+    <string name="studio_active_count">6 Live Agents</string>
     <string name="studio_import_cta">Import &amp; Audit Photo</string>
     <string name="studio_launch_director">Open Director</string>
     <string name="director_scan_scene">Scan Scene</string>

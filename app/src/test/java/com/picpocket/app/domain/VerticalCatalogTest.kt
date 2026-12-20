@@ -8,9 +8,16 @@ import kotlin.math.abs
 class VerticalCatalogTest {
 
     @Test
-    fun `five active verticals with distinct ids`() {
-        assertEquals(5, VerticalCatalog.activeVerticals.size)
-        assertEquals(5, VerticalCatalog.activeVerticals.map { it.id }.distinct().size)
+    fun `six active verticals with distinct ids`() {
+        assertEquals(6, VerticalCatalog.activeVerticals.size)
+        assertEquals(6, VerticalCatalog.activeVerticals.map { it.id }.distinct().size)
+    }
+
+    @Test
+    fun `everyday agent is available at launch`() {
+        val everyday = VerticalCatalog.activeVerticals.first { it.id == VerticalCatalog.ID_EVERYDAY }
+        assertEquals(VerticalStatus.ACTIVE, everyday.status)
+        assertTrue(VerticalCatalog.missionFor(VerticalCatalog.ID_EVERYDAY) != null)
     }
 
     @Test

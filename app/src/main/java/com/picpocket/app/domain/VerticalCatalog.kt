@@ -11,6 +11,7 @@ object VerticalCatalog {
     const val ID_REAL_ESTATE = "real_estate"
     const val ID_PRODUCT = "product"
     const val ID_APPAREL = "apparel"
+    const val ID_EVERYDAY = "everyday"
 
     val foodBlueprint = VerticalBlueprint(
         id = ID_FOOD,
@@ -495,12 +496,113 @@ object VerticalCatalog {
         aiSystemRole = "You are a high-fashion lookbook and apparel e-commerce photographer. Classify the shot (Full Lookbook, Garment Flatlay, Hanger Shot, Fabric Weave, or Footwear / Acc.). Check silhouette proportions, straight vertical plumb, true-to-life fabric dye color, harsh creases, exposed price tags, and competing racks in the background. Give ONE crisp physical move to elevate the shot for a boutique store page."
     )
 
+    /**
+     * General-purpose agent for casual shots of anything — streets, objects,
+     * people, travel. Wide angle tolerance since any subject is valid.
+     */
+    val everydayBlueprint = VerticalBlueprint(
+        id = ID_EVERYDAY,
+        title = "Everyday & Casual",
+        shortTitle = "Everyday",
+        tagline = "Point, shoot, done — any subject, any scene.",
+        audience = "Everyone — casual snapshots, streets, objects, people, and travel",
+        category = VerticalCategory.LIFESTYLE,
+        status = VerticalStatus.ACTIVE,
+        opticalProfile = "1× wide • Auto exposure • Flash AUTO",
+        defaultZoom = 1.0f,
+        minRecommendedZoom = 0.8f,
+        maxRecommendedZoom = 2.5f,
+        defaultEvBias = 0.0f,
+        flashPolicy = FlashPolicy.AUTO_BALANCED,
+        overlayGuideType = OverlayGuideType.PRODUCT_STAGE,
+        defaultAngleTarget = AngleTarget(
+            name = "35° Natural Three-Quarter",
+            targetPitchDeg = 35f,
+            pitchToleranceDeg = 20f,
+            rollToleranceDeg = 6f
+        ),
+        subArchetypes = listOf(
+            SubArchetypeRule(
+                id = "casual_snapshot",
+                label = "Casual Snapshot",
+                preferredAngle = "35° Natural",
+                targetPitchDeg = 35f,
+                recommendedZoom = 1.0f,
+                evBias = 0.0f,
+                proTip = "Hold at chest height and let the scene breathe — step back if anything feels cramped."
+            ),
+            SubArchetypeRule(
+                id = "street_scene",
+                label = "Street & Scene",
+                preferredAngle = "15° Eye-Level",
+                targetPitchDeg = 15f,
+                recommendedZoom = 1.0f,
+                evBias = -0.2f,
+                proTip = "Keep the horizon level and use curbs, wires, or pathways as leading lines."
+            ),
+            SubArchetypeRule(
+                id = "object_detail",
+                label = "Object Detail",
+                preferredAngle = "45° Close-Up",
+                targetPitchDeg = 45f,
+                recommendedZoom = 2.0f,
+                evBias = -0.3f,
+                proTip = "Fill the frame with the subject and use side light to reveal its texture."
+            ),
+            SubArchetypeRule(
+                id = "people_group",
+                label = "People & Groups",
+                preferredAngle = "0° Eye-Level",
+                targetPitchDeg = 0f,
+                recommendedZoom = 1.0f,
+                evBias = 0.0f,
+                proTip = "Keep everyone at the same distance from the camera so faces stay equally sharp."
+            ),
+            SubArchetypeRule(
+                id = "travel_scenic",
+                label = "Travel & Scenic",
+                preferredAngle = "10° Horizon Lock",
+                targetPitchDeg = 10f,
+                recommendedZoom = 1.0f,
+                evBias = -0.3f,
+                proTip = "Level the horizon and expose for the sky so highlights don't blow out."
+            )
+        ),
+        clutterChecks = listOf(
+            "Tilting horizon or crooked verticals",
+            "Harsh overhead light and deep shadows under eyes",
+            "Distracting background objects competing with the subject",
+            "Phone shadow or reflection in the frame"
+        ),
+        auditCriteria = listOf(
+            "Composition & Framing",
+            "Lighting & Exposure",
+            "Sharpness & Focus",
+            "Natural Color Balance",
+            "Background Cleanliness"
+        ),
+        exportPresets = listOf(
+            ExportCropPreset("square", "Square", "1:1", 1f, 1f),
+            ExportCropPreset("portrait", "Portrait", "4:5", 4f, 5f),
+            ExportCropPreset("wide", "Wide", "16:9", 16f, 9f),
+            ExportCropPreset("story", "Story", "9:16", 9f, 16f)
+        ),
+        colorTune = VerticalColorTune(
+            warmthOffset = 0.01f,
+            contrastMultiplier = 1.05f,
+            saturationMultiplier = 1.05f,
+            brightnessOffset = 3f
+        ),
+        aiSystemRole = "You are a versatile everyday photography guide directing a smartphone camera. Classify the scene (Casual Snapshot, Street & Scene, Object Detail, People & Groups, or Travel & Scenic). Watch for a level horizon, balanced exposure, sharp focus on the main subject, natural colors, and a clean background. Give ONE concise, friendly physical direction to improve any casual shot."
+    )
+
     val activeVerticals: List<VerticalBlueprint> = listOf(
         foodBlueprint,
         portraitBlueprint,
         realEstateBlueprint,
         productBlueprint,
-        apparelBlueprint
+        apparelBlueprint,
+        everydayBlueprint
     )
 
     val comingSoonVerticals: List<VerticalBlueprint> = listOf(
@@ -548,6 +650,17 @@ object VerticalCatalog {
     )
 
     val missionPacks: List<ShotMissionPack> = listOf(
+        ShotMissionPack(
+            id = "mission_everyday",
+            verticalId = ID_EVERYDAY,
+            title = "Everyday Snap Pack",
+            subtitle = "Casual snapshot, street scene & detail close-up",
+            steps = listOf(
+                ShotMissionStep("casual_snapshot", "Casual Snapshot", "Chest height, let the scene breathe"),
+                ShotMissionStep("street_scene", "Street & Scene", "Level horizon, use leading lines"),
+                ShotMissionStep("object_detail", "Object Detail", "Fill the frame, use side light")
+            )
+        ),
         ShotMissionPack(
             id = "mission_food",
             verticalId = ID_FOOD,
