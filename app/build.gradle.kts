@@ -10,12 +10,13 @@ plugins {
 
 android {
   namespace = "com.picpocket.app"
-  compileSdk { version = release(37) { minorApiLevel = 0 } }
+  buildToolsVersion = "36.1.0"
+  compileSdk { version = release(36) }
 
   defaultConfig {
     applicationId = "com.picpocket.app"
     minSdk = 24
-    targetSdk = 37
+    targetSdk = 36
     versionCode = 1
     versionName = "1.0"
 
