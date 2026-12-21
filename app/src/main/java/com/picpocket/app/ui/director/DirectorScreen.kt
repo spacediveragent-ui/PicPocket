@@ -471,14 +471,22 @@ fun DirectorScreen(
         val r = state.readiness
         val pOff = abs(r.pitchDeltaDeg) > r.targetAngle.pitchToleranceDeg
         val rOff = abs(r.rollDeltaDeg) > r.targetAngle.rollToleranceDeg
-        val arrow = when {
-            rOff && abs(r.rollDeltaDeg) > abs(r.pitchDeltaDeg) ->
-                if (r.rollDeltaDeg > 0) "←" else "→"
-            pOff -> if (r.pitchDeltaDeg > 0) "↑" else "↓"
-            rOff -> if (r.rollDeltaDeg > 0) "←" else "→"
-            else -> "✓"
+        when {
+            !pOff && !rOff -> "✓ ${r.targetAngle.targetPitchDeg.toInt()}° LEVEL"
+            pOff && rOff -> {
+                val pArrow = if (r.pitchDeltaDeg > 0) "▲" else "▼"
+                val rArrow = if (r.rollDeltaDeg > 0) "↻" else "↺"
+                "$pArrow ${abs(r.pitchDeltaDeg).toInt()}° · $rArrow ${abs(r.rollDeltaDeg).toInt()}°"
+            }
+            pOff -> {
+                val pArrow = if (r.pitchDeltaDeg > 0) "▲ TILT UP" else "▼ TILT DOWN"
+                "$pArrow ${abs(r.pitchDeltaDeg).toInt()}°"
+            }
+            else -> {
+                val rArrow = if (r.rollDeltaDeg > 0) "↻ ROTATE R" else "↺ ROTATE L"
+                "$rArrow ${abs(r.rollDeltaDeg).toInt()}°"
+            }
         }
-        "${state.telemetry.pitchDeg.toInt()}° / ${r.targetAngle.targetPitchDeg.toInt()}° $arrow"
     }
 
     val timerOption = remember(preferences.timerSeconds) {
@@ -557,6 +565,7 @@ fun DirectorScreen(
             VerticalViewfinderOverlay(
                 guideType = state.activeVertical.overlayGuideType,
                 readiness = state.readiness,
+                telemetry = state.telemetry,
                 modifier = Modifier.fillMaxSize()
             )
         }
