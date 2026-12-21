@@ -77,8 +77,8 @@ class StudioPreferencesRepository(private val context: Context) {
         context.picpocketDataStore.edit { it[Keys.LEVEL_CHIMES] = enabled }
     }
 
-    suspend fun acknowledgeCloudConsent() {
-        context.picpocketDataStore.edit { it[Keys.CLOUD_CONSENT] = true }
+    suspend fun setCloudConsent(enabled: Boolean) {
+        context.picpocketDataStore.edit { it[Keys.CLOUD_CONSENT] = enabled }
     }
 
     suspend fun toggleRoadmapVote(verticalId: String) {

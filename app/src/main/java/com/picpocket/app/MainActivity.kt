@@ -22,12 +22,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -63,10 +63,11 @@ import com.picpocket.app.domain.VerticalBlueprint
 import com.picpocket.app.ui.audit.AuditExportOverlay
 import com.picpocket.app.ui.director.DirectorScreen
 import com.picpocket.app.ui.gallery.GalleryScreen
+import com.picpocket.app.ui.home.HomeScreen
 import com.picpocket.app.ui.roadmap.RoadmapScreen
+import com.picpocket.app.ui.settings.SettingsScreen
 import com.picpocket.app.ui.state.AuditUiState
 import com.picpocket.app.ui.state.PicPocketViewModel
-import com.picpocket.app.ui.studio.StudioHubScreen
 import com.picpocket.app.ui.theme.ElectricLime
 import com.picpocket.app.ui.theme.ElectricLimeDim
 import com.picpocket.app.ui.theme.Obsidian
@@ -79,6 +80,7 @@ private object Routes {
     const val DIRECTOR = "director"
     const val GALLERY = "gallery"
     const val ROADMAP = "roadmap"
+    const val SETTINGS = "settings"
 }
 
 private data class NavDestination(
@@ -89,10 +91,10 @@ private data class NavDestination(
 )
 
 private val TopDestinations = listOf(
-    NavDestination(Routes.STUDIO, "Studio", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
+    NavDestination(Routes.STUDIO, "Home", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
     NavDestination(Routes.DIRECTOR, "Director", Icons.Rounded.CameraAlt, Icons.Outlined.CameraAlt),
-    NavDestination(Routes.GALLERY, "Vault", Icons.Rounded.PhotoLibrary, Icons.Outlined.PhotoLibrary),
-    NavDestination(Routes.ROADMAP, "Next", Icons.Rounded.Explore, Icons.Outlined.Explore)
+    NavDestination(Routes.GALLERY, "Gallery", Icons.Rounded.PhotoLibrary, Icons.Outlined.PhotoLibrary),
+    NavDestination(Routes.SETTINGS, "Settings", Icons.Rounded.Settings, Icons.Outlined.Settings)
 )
 
 class MainActivity : ComponentActivity() {
@@ -271,18 +273,11 @@ private fun PicPocketApp(
                         startDestination = Routes.STUDIO
                     ) {
                         composable(Routes.STUDIO) {
-                            StudioHubScreen(
-                                savedShotCount = savedShots.size,
-                                onLaunchVertical = { vertical ->
-                                    viewModel.selectVertical(vertical)
-                                    navigateToTab(Routes.DIRECTOR)
-                                },
-                                onLaunchMission = { vertical ->
-                                    viewModel.startMission(vertical)
-                                    navigateToTab(Routes.DIRECTOR)
-                                },
-                                onImportPhotoForVertical = launchImport,
-                                onOpenRoadmap = { navigateToTab(Routes.ROADMAP) }
+                            HomeScreen(
+                                activeVertical = directorState.activeVertical,
+                                onSelectVertical = viewModel::selectVertical,
+                                onStartShooting = { navigateToTab(Routes.DIRECTOR) },
+                                onImportPhoto = { launchImport(directorState.activeVertical) }
                             )
                         }
                         composable(Routes.DIRECTOR) {
@@ -340,6 +335,19 @@ private fun PicPocketApp(
                                 votedIds = preferences.roadmapVotes,
                                 onSelectCategory = viewModel::setRoadmapFilter,
                                 onToggleVote = viewModel::toggleRoadmapVote
+                            )
+                        }
+                        composable(Routes.SETTINGS) {
+                            SettingsScreen(
+                                preferences = preferences,
+                                onToggleAutoPilot = viewModel::toggleAutoPilot,
+                                onToggleAutoCapture = viewModel::toggleAutoCapture,
+                                onToggleGrid = viewModel::toggleGridOverlay,
+                                onToggleVoice = viewModel::toggleVoiceCoach,
+                                onToggleLevelChimes = viewModel::toggleLevelChimes,
+                                onCycleTimer = viewModel::cycleTimerSeconds,
+                                onToggleCloudConsent = viewModel::toggleCloudConsent,
+                                onOpenRoadmap = { navController.navigate(Routes.ROADMAP) }
                             )
                         }
                     }

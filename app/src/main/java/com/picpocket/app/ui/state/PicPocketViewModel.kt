@@ -936,6 +936,12 @@ class PicPocketViewModel(application: Application) : AndroidViewModel(applicatio
         postMessage(if (next) "Level chimes On" else "Level chimes Off")
     }
 
+    fun toggleCloudConsent() {
+        viewModelScope.launch {
+            prefsRepo.setCloudConsent(!preferences.value.cloudConsentAcknowledged)
+        }
+    }
+
     fun toggleRoadmapVote(verticalId: String) {
         viewModelScope.launch { prefsRepo.toggleRoadmapVote(verticalId) }
     }
